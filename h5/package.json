@@ -1,0 +1,19 @@
+{
+  "name": "moshuiping-provisioning",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build"
+  },
+  "dependencies": {
+    "@noble/hashes": "1.8.0",
+    "cropperjs": "1.7.0",
+    "esp-ble-prov": "2.0.1",
+    "protobufjs": "7.6.6"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vite": "6.4.5"
+  }
+}

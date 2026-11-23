@@ -1,0 +1,106 @@
+{
+  "repository": "https://github.com/olikraus/u8g2",
+  "commit": "d6c8499c5f2707cac8eccd09fd8f677d12b17977",
+  "files": [
+    {
+      "file": "LICENSE",
+      "sha256": "35070a56a2cb59560278c1734c51da94b679bc208c5244625769a0f1df001d30"
+    },
+    {
+      "file": "u8g2_bitmap.c",
+      "sha256": "04a85f7ccc9e646a6bafe781c16cc22633d5d2bcd0bf13b18973d72afd56da5d"
+    },
+    {
+      "file": "u8g2_box.c",
+      "sha256": "d329109913b00cfc42038cec55c07b0d8faf50e5995808fa0e0c132a5afd37c5"
+    },
+    {
+      "file": "u8g2_buffer.c",
+      "sha256": "9ca065a47345bb6bba3f7a81cad60ad7a15c3f2ca926137ad20f1e0ef1df4609"
+    },
+    {
+      "file": "u8g2_circle.c",
+      "sha256": "6fbcc0dea8c64389ae6537f3e97722edfb85730480fe39747cf4aa1ebd717148"
+    },
+    {
+      "file": "u8g2_font_6x12_tr.c",
+      "sha256": "68885f416cde4731b6bd60822da976f3a2e44502a95bfac389c2f8b37530ff8a"
+    },
+    {
+      "file": "u8g2_font.c",
+      "sha256": "3d205ff43e0da767aaf87787777ef38ae930a876702c560e7d0e60183ad9730a"
+    },
+    {
+      "file": "u8g2_hvline.c",
+      "sha256": "e63dad17dfe6501fb4b8f47ea7daaaa75c720a88016cfa9af39cc17523fac808"
+    },
+    {
+      "file": "u8g2_intersection.c",
+      "sha256": "ed81a18801dfc27220f09162d8ec2a74cc76467bf672431dd6fac9bde66b46c4"
+    },
+    {
+      "file": "u8g2_kerning.c",
+      "sha256": "c249d6394de157f6c2914bfafcca9bbcd09197fdac96c36a1d9877c8155e5ccc"
+    },
+    {
+      "file": "u8g2_line.c",
+      "sha256": "a26d7b7ab8ebe3d48a318a93ae618b04b02623c8d86ee02d18ed47b1f4f0302e"
+    },
+    {
+      "file": "u8g2_ll_hvline.c",
+      "sha256": "86fce4a252cbe32cdff4ac8bc694866136366d0311f8aaee1b0517a3c69b4ce8"
+    },
+    {
+      "file": "u8g2_setup.c",
+      "sha256": "80bf40f40e35ab010d33ac8bebb9a7035c6293645f6f6b662a31a9fe52321d15"
+    },
+    {
+      "file": "u8g2.h",
+      "sha256": "c85d1926d21514bbe1503b29b6c6a46b264c78259ddbd82c82177467d901f971"
+    },
+    {
+      "file": "u8x8_8x8.c",
+      "sha256": "da32dff05050e4b18ea9007fdefc49ef31bf24b85ba2200fa791755aa81b2884"
+    },
+    {
+      "file": "u8x8_byte.c",
+      "sha256": "bb0f154d4fd7adf26b7f9f4188298d9d3e867627b6edc83385d64e26ec00cf23"
+    },
+    {
+      "file": "u8x8_cad.c",
+      "sha256": "3932b469ab8a27c330f52bd10abb2964600436495f320f93045d14dceddc91b7"
+    },
+    {
+      "file": "u8x8_capture.c",
+      "sha256": "36f3b20027f4dec2a48053e1f83034b559cd62723c74f3cabc956567de83d776"
+    },
+    {
+      "file": "u8x8_display.c",
+      "sha256": "d04b8972f964401c447bf6105b9951f50cfe4b665248e9a4c875c5c32b910cdd"
+    },
+    {
+      "file": "u8x8_gpio.c",
+      "sha256": "884bc9f983276256faced6767a942ca5e79a03568b284165c0d1c4f855b0d630"
+    },
+    {
+      "file": "u8x8_setup.c",
+      "sha256": "3f50da0b74fea01a3386a3192d412aceadc09cac3e5cbb0b879c1a7e80a38886"
+    },
+    {
+      "file": "u8x8_string.c",
+      "sha256": "20cfe514ca42bfa22fb5a52aaf9bac3ab8b1e69c994df3fdeb73e3353e9687cc"
+    },
+    {
+      "file": "u8x8_u16toa.c",
+      "sha256": "5a6877ecb5b0665a48f952588e5bdd173407cf4dac399bcfa75ba64dad412b42"
+    },
+    {
+      "file": "u8x8_u8toa.c",
+      "sha256": "444a0c6465a875eea039c330b4d85ca3fa582c95023697d4dcd6ea47af190489"
+    },
+    {
+      "file": "u8x8.h",
+      "sha256": "d8fba514283df6974861ac8b5551b36eb3f2e72488b6a4c0e0c83bd2d032c796"
+    }
+  ]
+}

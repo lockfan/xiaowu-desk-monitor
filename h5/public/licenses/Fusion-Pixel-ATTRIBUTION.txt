@@ -1,0 +1,1 @@
+Fusion Pixel 12px Monospaced, Simplified Chinese. Upstream: https://github.com/TakWolf/fusion-pixel-font . Release: 2026.10.25. Official asset: fusion-pixel-font-12px-monospaced-otf.woff2-v2026.10.25.zip / fusion-pixel-12px-monospaced-zh_hans.otf.woff2. Local file: /fonts/FusionPixel-zh-Hans-12px-monospaced.woff2 . SIL Open Font License 1.1; see Fusion-Pixel-OFL-1.1.txt.

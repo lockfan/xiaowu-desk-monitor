@@ -1,0 +1,14 @@
+Noto Serif SC quote subset
+
+The quote body uses a static 700-weight subset of Noto Serif SC. The source
+variable font was pinned to weight 700 and subset to the built-in quote text,
+the H5's default preview strings, and the GB2312 character set for user-
+authored Chinese text. Latin Extended and common punctuation are also
+included. The generated WOFF is distributed with this H5 application under
+the SIL Open Font License, Version 1.1.
+
+Copyright 2017-2023 Adobe. Noto Serif SC is part of the Noto CJK font project.
+See ../licenses/Noto-CJK-OFL-1.1.txt for the complete license text.
+
+The font is bundled as an application asset and is not sold as a standalone
+font product.

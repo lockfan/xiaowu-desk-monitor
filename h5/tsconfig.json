@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "target": "ES2022", "module": "ESNext", "moduleResolution": "Bundler",
+    "strict": true, "noEmit": true, "allowJs": true,
+    "lib": ["ES2022", "DOM"], "types": ["@types/web-bluetooth", "vite/client"],
+    "skipLibCheck": true
+  },
+  "include": ["src"]
+}

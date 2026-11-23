@@ -1,0 +1,13 @@
+**
+!package.json
+!package-lock.json
+!h5/
+!h5/**
+h5/dist/
+h5/node_modules/
+!tools/
+!tools/*.mjs
+!services/
+!services/agenda-providers/
+!services/agenda-providers/src/
+!services/agenda-providers/src/index.mjs

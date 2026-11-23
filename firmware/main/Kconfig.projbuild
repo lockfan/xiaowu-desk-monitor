@@ -1,0 +1,33 @@
+menu "Moshuiping base"
+    config MSP_SINGLE_OWNER
+        bool
+        default y
+        help
+            Enforce owner authorization on all encrypted provisioning endpoints.
+    config MSP_PRESERVE_WIFI_ON_BLE
+        bool
+        default y
+        help
+            Opt in to the pinned SDK lifecycle patch: starting BLE does not
+            disconnect the existing AP or clear its in-memory credentials.
+    config MSP_PAIR_BUTTON_GPIO
+        int "Debug BOOT button GPIO (-1 disables button input)"
+        range -1 48
+        default 0
+        help
+            Confirm the actual PCB wiring before enabling. GPIO0 may be the BOOT
+            key on development boards. BLE is always available and does not
+            require this button for discovery or reconnection.
+    config MSP_ENABLE_FAULT_INJECTION_SELFTEST
+        bool "Run storage and image-init fault injection at boot (test image only)"
+        default n
+        help
+            Test-only startup path. Injects deterministic PSRAM allocation and
+            NVS write failures, verifies rollback and ImageReceiver cleanup,
+            then suppresses Wi-Fi/BLE/application startup. Never enable in a
+            production image.
+endmenu
+
+config MSP_CLAUDE_CLIENT_ID
+    string "Claude OAuth client ID for AI Usage"
+    default ""

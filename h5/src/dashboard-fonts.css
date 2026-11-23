@@ -1,0 +1,13 @@
+@font-face{font-family:"Dashboard Ark 12";src:url('/fonts/dashboard/ark12.woff2') format('woff2');font-weight:400;font-display:block}
+@font-face{font-family:"Dashboard Round 16";src:url('/fonts/dashboard/round16.woff2') format('woff2');font-weight:400;font-display:block}
+@font-face{font-family:"Dashboard CLFN 16";src:url('/fonts/dashboard/clfn16.woff2') format('woff2');font-weight:400;font-display:block}
+@font-face{font-family:"Dashboard CLFN 16";src:url('/fonts/dashboard/clfn16-bold.woff2') format('woff2');font-weight:700;font-display:block}
+@font-face{font-family:"Dashboard CLFN 24";src:url('/fonts/dashboard/clfn24.woff2') format('woff2');font-weight:400;font-display:block}
+@font-face{font-family:"Dashboard Han Sans 24";src:url('/fonts/dashboard/han-sans24.woff2') format('woff2');font-weight:700;font-display:block}
+@font-face{font-family:"Dashboard Han Serif 24";src:url('/fonts/dashboard/han-serif24.woff2') format('woff2');font-weight:700;font-display:block}
+@font-face{font-family:"Dashboard Han Serif 32";src:url('/fonts/dashboard/han-serif32.woff2') format('woff2');font-weight:700;font-display:block}
+@font-face{font-family:"Dashboard Serif 24";src:url('/fonts/dashboard/serif24.woff2') format('woff2');font-weight:700;font-display:block}
+@font-face{font-family:"Dashboard Serif 32";src:url('/fonts/dashboard/serif32.woff2') format('woff2');font-weight:700;font-display:block}
+@font-face{font-family:"Dashboard Caption 20";src:url('/fonts/dashboard/caption20.woff2') format('woff2');font-weight:400;font-display:block}
+@font-face{font-family:"Dashboard Numbers";src:url('/fonts/dashboard/numbers.woff2') format('woff2');font-weight:400;font-display:block}
+[class*="widget-ui-"] svg,svg.widget-ui-calendar,.dashboard svg{font-synthesis:none}

@@ -1,0 +1,1 @@
+Dashboard Round 16 is a format conversion of ZLabs RoundPix 16px by Astro-2539. Original glyphs and copyright remain under the accompanying SIL OFL. Source: https://github.com/Astro-2539/ZLabs-RoundPix-16px

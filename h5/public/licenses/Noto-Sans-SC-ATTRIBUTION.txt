@@ -1,0 +1,12 @@
+Noto Sans SC — date widget glyph subsets
+
+Copyright (c) 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
+Designer: Google.
+License: SIL Open Font License 1.1. See Noto-CJK-OFL-1.1.txt in this directory.
+
+These files contain only the glyphs used by the Chinese and English weekday/date display.
+They were obtained from the Google Fonts CSS API for Noto Sans SC weights 500
+and 700 and are bundled with this project, not sold as standalone font files.
+
+Upstream font project: https://github.com/notofonts/noto-cjk
+Official commercial-use and bundling FAQ: https://notofonts.github.io/noto-docs/website/use/

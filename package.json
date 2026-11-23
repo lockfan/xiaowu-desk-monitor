@@ -1,0 +1,23 @@
+{
+  "name": "moshuiping-workspace",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npm --prefix h5 run dev",
+    "build": "npm --prefix h5 run build",
+    "start": "node --env-file-if-exists=.env tools/serve-phone.mjs",
+    "serve:phone": "npm run build && npm run start"
+  },
+  "devDependencies": {
+    "lunar-javascript": "1.7.7",
+    "qrcode": "1.5.4",
+    "typescript": "5.9.3",
+    "vite": "6.4.5"
+  },
+  "dependencies": {
+    "@noble/hashes": "1.8.0",
+    "cropperjs": "1.7.0",
+    "esp-ble-prov": "2.0.1",
+    "protobufjs": "7.6.6"
+  }
+}

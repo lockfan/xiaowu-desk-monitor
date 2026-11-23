@@ -1,0 +1,23 @@
+Bambu printer component assets
+
+The monochrome Bambu Lab mark is from Simple Icons:
+https://github.com/simple-icons/simple-icons/blob/develop/icons/bambulab.svg
+Simple Icons artwork: CC0 1.0 Universal, included as Simple-Icons-CC0-1.0.txt.
+The Bambu Lab name and mark identify a compatible device; trademark rights are
+not granted by the artwork license. This product does not claim endorsement.
+
+The mark was compared with the reference project's icons/icon_3d.bmp:
+https://github.com/czuryk/Waveshare-ePaper-10.85-dashboard
+The reference bitmap is not distributed as a product asset.
+
+Letter outlines are generated from a Noto Sans SC 500 glyph subset obtained via
+the Google Fonts CSS API. Source font: assets/fonts/NotoSansSC-bambu-500.ttf.
+Generator: tools/generate-bambu-glyphs.py.
+Generated outlines: h5/src/bambu-glyphs.mjs.
+Copyright (c) 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
+License: SIL Open Font License 1.1, included as Noto-CJK-OFL-1.1.txt.
+Upstream: https://github.com/notofonts/noto-cjk
+
+The 800x480 SVG is one 1x2 widget at 3x its physical pixel footprint.
+Font outlines and measured advances are used to avoid installed-font fallback,
+font-load races, or different line wrapping between preview contexts.
