@@ -266,7 +266,7 @@ bool render_one(dashboard_canvas::Canvas &canvas,
     // H5 agenda wraps its entire card in matrix(.92 0 0 .92 32 31).
     const auto px = [&](double x) { return int(std::lround(pad_x + (32 + 0.92 * x) * scale)); };
     const auto py = [&](double y) { return int(std::lround(pad_y + (31 + 0.92 * y) * scale)); };
-    const char *title = view.english ? "TODAY" : "今日待办";
+    const char *title = view.english ? "Today's Tasks" : "今日待办";
     const int title_width=measure(*title16,title);
     if (title_width > width - 24) {
         ESP_LOGE(TAG,"title overflow id=%s width=%d card=%u",view.id,title_width,unsigned(width)); return false;

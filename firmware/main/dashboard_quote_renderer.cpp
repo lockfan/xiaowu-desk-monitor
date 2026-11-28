@@ -1,4 +1,6 @@
 #include "dashboard_quote_renderer.hpp"
+#include "daily_quote_catalog.hpp"
+#include "dashboard_quote_catalog_layout.hpp"
 #include "dashboard_h5_pixel_font.hpp"
 #include "dashboard_h5_quote_metrics.hpp"
 
@@ -15,6 +17,8 @@ const LayoutTrace &last_test_layout() { return test_layout; }
 namespace {
 constexpr uint32_t FIELD_BODY = 0x51554F54U; // QUOT
 constexpr uint32_t FIELD_AUTHOR = 0x41555448U; // AUTH
+static_assert(sizeof(dashboard_quote_layout::plans) /
+              sizeof(dashboard_quote_layout::plans[0]) == DAILY_QUOTE_CATALOG_COUNT * 2);
 constexpr uint32_t RENDER_REVISION = 2;
 constexpr size_t max_text_bytes = sizeof(QuoteView::text);
 constexpr size_t max_line_bytes = 193;
@@ -46,14 +50,23 @@ bool append_bytes(char *dest, size_t capacity, const char *src, size_t bytes) {
     return true;
 }
 
-bool normalize_english_apostrophes(const char *input, char *output, size_t capacity) {
+bool normalize_english_apostrophes(const char *input, char *output, size_t capacity, bool catalog_line) {
     if (!input || !output || capacity == 0) return false;
     const size_t input_bytes = std::strlen(input);
     size_t read = 0, written = 0;
     while (read < input_bytes) {
         const auto *bytes = reinterpret_cast<const unsigned char *>(input + read);
         const size_t remaining = input_bytes - read;
-        if (remaining >= 3 && bytes[0] == 0xE2 && bytes[1] == 0x80 && bytes[2] == 0x99) {
+        const auto ascii_letter = [](unsigned char c) { return (c | 0x20U) >= 'a' && (c | 0x20U) <= 'z'; };
+        bool contraction = false;
+        if (catalog_line && read && remaining >= 4 && ascii_letter(input[read - 1]) &&
+            bytes[0] == 0xE2 && bytes[1] == 0x80 && bytes[2] == 0x98) {
+            const char *suffix = input + read + 3;
+            const size_t letters = std::strspn(suffix, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ");
+            contraction = (letters == 1 && std::strchr("stdm", suffix[0])) ||
+                (letters == 2 && (!std::strncmp(suffix,"re",2) || !std::strncmp(suffix,"ve",2) || !std::strncmp(suffix,"ll",2)));
+        }
+        if (remaining >= 3 && bytes[0] == 0xE2 && bytes[1] == 0x80 && (bytes[2] == 0x99 || contraction)) {
             if (written + 3 >= capacity) return false;
             output[written++] = static_cast<char>(0xE2);
             output[written++] = static_cast<char>(0x80);
@@ -389,7 +402,23 @@ bool render(dashboard_canvas::Canvas &canvas,
     const int body_height = int(height) - 23;
     int body_size = 0;
     bool centered = false;
-    if (has_text) {
+    const auto *entry = daily_quote_catalog_at(quote.catalog_index);
+    const bool use_catalog_plan = has_text && width == 533 && height == 80 && entry &&
+        std::strcmp(text, english ? entry->en : entry->zh) == 0;
+    const dashboard_quote_layout::Plan *plan = use_catalog_plan
+        ? &dashboard_quote_layout::plans[quote.catalog_index * 2U + unsigned(english)] : nullptr;
+    if (plan) {
+        body_size = plan->size;
+        line_count = plan->count;
+        size_t start = 0;
+        for (size_t i = 0; i < line_count; ++i) {
+            const size_t end = dashboard_quote_layout::positions[plan->offset + i * 2];
+            while (start < end && text[start] == ' ') ++start;
+            if (end <= start || end - start >= sizeof(lines[i])) return false;
+            std::memcpy(lines[i], text + start, end - start);
+            start = end;
+        }
+    } else if (has_text) {
         const int native_width = measure(*body_font, nullptr, text);
         unsigned units = 0, words = 0; bool in_word = false;
         for (const auto *p = reinterpret_cast<const unsigned char *>(text); *p; ++p) {
@@ -429,11 +458,13 @@ bool render(dashboard_canvas::Canvas &canvas,
             }
         }
         if (!body_size) return false;
+    }
 #ifdef MSP_DASHBOARD_TEST
+    if (has_text) {
         test_layout.size=body_size;test_layout.count=unsigned(line_count);
         for(size_t i=0;i<line_count;++i) std::strncpy(test_layout.lines[i],lines[i],sizeof(test_layout.lines[i])-1);
-#endif
     }
+#endif
     const uint32_t revision = render_revision(*body_font, nullptr);
     if (!has_text) {
         // Register an empty field so the diff engine removes a previous quote
@@ -461,18 +492,30 @@ bool render(dashboard_canvas::Canvas &canvas,
         const double first_baseline = 9 + ascent + (vertically_centered ? std::max(0.0, (body_height - total_height) / 2) : 0);
         const int body_lift = english && line_count == 2 ? 3 : 0;
         for (size_t i = 0; i < line_count; ++i) {
-            const int baseline = int(std::lround(first_baseline + line_height * i)) - body_lift;
+            const uint16_t placement = plan ? dashboard_quote_layout::positions[plan->offset + i * 2 + 1] : 0;
+            const int baseline = plan ? placement & 127 : int(std::lround(first_baseline + line_height * i)) - body_lift;
 #ifdef MSP_DASHBOARD_TEST
             test_layout.baselines[i]=baseline;
 #endif
             const int line_width = english ? int(std::ceil(quote_line_width(*body_font,lines[i],body_size))) :
                 (measure(*body_font, nullptr, lines[i]) * body_size + body_font->nominal - 1) / body_font->nominal;
-            const int x = centered ? std::max(15, (int(width) - line_width) / 2) : 15;
+            int x = plan ? placement >> 7 : centered ? std::max(15, (int(width) - line_width) / 2) : 15;
             char normalized_line[max_line_bytes]{};
             const char *rendered_line = lines[i];
             if (english) {
-                if (!normalize_english_apostrophes(lines[i], normalized_line, sizeof(normalized_line))) return false;
+                if (!normalize_english_apostrophes(lines[i], normalized_line, sizeof(normalized_line), plan != nullptr)) return false;
                 rendered_line = normalized_line;
+                // Match the scaled draw bounds after apostrophe normalization.
+                if (!plan) {
+                    dashboard_fonts::Bounds line_ink{};
+                    dashboard_fonts::draw_utf8(*body_font, nullptr, rendered_line, 0, 0, no_pixels, nullptr, &line_ink);
+                    if (line_ink.valid) {
+                        const int ink_right = int(std::ceil(double(line_ink.x + line_ink.w) * body_size / body_font->nominal));
+                        const int ink_left = int(std::floor(double(line_ink.x) * body_size / body_font->nominal));
+                        const int latest_x = int(width) - ink_right;
+                        if (x > latest_x && latest_x >= std::max(0, -ink_left)) x = latest_x;
+                    }
+                }
             }
             if (!dashboard_canvas::draw_scaled_text(canvas, component, FIELD_BODY + (i >= 4 ? 1U : 0U),
                     revision, *body_font, rendered_line, static_cast<int16_t>(x), static_cast<int16_t>(baseline),
@@ -490,6 +533,15 @@ bool render(dashboard_canvas::Canvas &canvas,
 
     // The signature is a compact black stamp, kept inside the card's right and
     // bottom safety padding. It is native Ark12 rather than stretched glyphs.
+    char short_author[sizeof(quote.author)]{};
+    if (plan && english && dashboard_quote_layout::use_short_author(quote.catalog_index) &&
+        std::strcmp(author, entry->author_en) == 0) {
+        if (const char *suffix = std::strstr(author, " (")) {
+            std::memcpy(short_author, author, static_cast<size_t>(suffix - author));
+            author = short_author;
+        }
+    }
+
     const int seal_baseline = static_cast<int>(height) - 4;
     const int seal_height = 16;
     const int author_width = measure(author_font, nullptr, author);

@@ -1,6 +1,140 @@
 export type UiLanguage = 'zh' | 'en';
 
 const ENGLISH: Record<string, string> = {
+  '此浏览器已授权的底座': 'Docks authorized in this browser',
+  '当前手动事项来源': 'Current manual task source',
+  'Todoist 授权': 'Todoist authorization',
+  'Gmail 未读数 1×1 黑白屏幕预览': 'Gmail unread count · 1×1 monochrome preview',
+  '例如 America/Los_Angeles': 'e.g. America/Los_Angeles',
+  '0 / 80 UTF-8 字节': '0 / 80 UTF-8 bytes',
+  '最多添加 5 条；保存后由设备保存并运行。': 'Add up to five quotes. The device stores and displays them after saving.',
+  '一言组件按2×1屏幕区域等比显示': 'Daily Quote widget · 2×1 preview',
+  '三列自由布局': 'Three-column layout',
+  '从设备图库读回的图片': 'Image retrieved from the device gallery',
+  '将组件拖到此处移除': 'Drag widget here to remove it',
+  '开启或关闭夜间屏保': 'Toggle night screensaver',
+  '屏保图片放大预览': 'Enlarged screensaver image',
+  '今日待办 1×2 黑白屏幕预览': 'Today’s Tasks · 1×2 monochrome preview',
+  '时间日期组件按1×2屏幕区域等比显示': 'Time and Date widget · 1×2 preview',
+  '农历黄历 1×2 中文屏幕预览': 'Chinese Almanac · 1×2 preview in Chinese',
+  '天气组件按1×3屏幕区域等比显示': 'Weather widget · 1×3 preview',
+  '日历组件屏幕效果预览': 'Calendar widget preview',
+  'Bambu 打印机状态，读取 ESP 缓存': 'Bambu printer status from the ESP cache',
+  '组件设置和布局由 ESP 配置事务统一保存；读回只读取配置，不触发上游请求或屏幕刷新。': 'The ESP saves widget settings and layout together. Reading them back only retrieves settings.',
+  '当前固件未通告 SOCKS5 配置能力，请先升级固件。': 'Update the firmware to configure SOCKS5.',
+  '开启 SOCKS5 代理': 'Enable SOCKS5 Proxy',
+  '服务器地址': 'Server Address',
+  '例如 192.168.1.10': 'e.g. 192.168.1.10',
+  '端口': 'Port',
+  '账户': 'Username',
+  '密码': 'Password',
+  '仅代理公网 TCP（IPv6 需双栈映射）；局域网（含 Bambu）、DNS、SNTP 和其他 UDP 直连。代理连接失败不回退直连；账户密码在 ESP 与代理间未加密，请仅连接可信代理。': 'Only public TCP traffic uses the proxy. IPv6 requires dual-stack mapping. LAN traffic, including Bambu, plus DNS, SNTP and other UDP traffic connect directly. Failed proxy connections stay blocked. Use a trusted proxy because credentials travel unencrypted from the ESP to the proxy.',
+  '生成一张当前浏览器布局的屏幕图片。发送会保存到设备图片库并执行一次全屏刷新。': 'Generate an image from the current layout. Sending it saves it to the gallery and refreshes the entire display once.',
+  '预览只在本机生成；发送前会检查设备连接、屏型和图片空间。': 'The preview is generated locally. Sending checks the device connection, display model and available gallery space.',
+  "设备管理 / 固件": "Device Management / Firmware",
+  "网络代理": "Network Proxy",
+  "选择网络": "Select Network",
+  "正在确认浏览器局域网权限…": "Checking browser permission for local network access…",
+  "请先返回首页连接底座蓝牙，再配置 Wi-Fi。": "Return home and connect the dock over Bluetooth before setting up Wi-Fi.",
+  "请在浏览器网站设置中允许访问局域网，再点击配置。": "Allow local network access in your browser’s site settings, then try setup again.",
+  "浏览器尚未确认局域网权限，请检查网站权限后重试。": "Local network permission has not been confirmed. Check site permissions and try again.",
+  "未选择设备或搜索窗口已关闭。点击“搜索新底座”，选择 MSP_ 开头的设备。": "No device selected or the picker was closed. Select Search for a New Dock and choose a device starting with MSP_.",
+  "设备已找到，正在绑定到此浏览器…": "Device found. Pairing with this browser…",
+  "设备正在完成绑定，请稍后自动重连。": "Pairing is finishing. The device will reconnect automatically.",
+  "正在连接已授权底座…": "Connecting to the authorized dock…",
+  "已授权 · 正在连接": "Authorized · Connecting",
+  "正在搜索底座": "Searching for the dock",
+  "墨水屏底座": "E-paper dock",
+  "原绑定记录的主人恢复认证": "Recovering authentication for the previously paired owner",
+  "正在使用本机主人凭据重新认证": "Reauthenticating with owner credentials from this browser",
+  "设备认领（未找到匹配主人记录）": "Claiming device (no matching owner record)",
+  "固件协议版本检查": "Checking firmware protocol version",
+  "主人凭据未被判定为失效；当前网页无法识别设备固件协议版本。设备绑定记录保留，更新网页后可重新连接。": "This page cannot recognize the firmware protocol version. Your pairing is retained. Update the web interface and reconnect.",
+  "正在自动重试": "Retrying automatically",
+  "正在验证设备配对材料": "Verifying device pairing credentials",
+  "请选择 Wi-Fi，也可手动填写": "Select a Wi-Fi network or enter its name",
+  "开放": "Open",
+  "需认证": "Secured",
+  "未找到可用的 UTF-8 网络名称；可手动填写隐藏网络名称": "No usable UTF-8 network names found. You can enter a hidden network name manually.",
+  "Wi-Fi 扫描通信失败。请重新搜索底座并认证。": "The Wi-Fi scan failed. Find the dock and authenticate again.",
+  "已主动断开并暂停本页自动重连，底座 Wi-Fi 继续独立运行": "Disconnected. Auto-reconnect is paused and the dock stays on Wi-Fi.",
+  "正在连接 Wi-Fi，等待底座获取局域网地址": "Connecting to Wi-Fi and waiting for a local IP address",
+  "正在连接 Wi-Fi": "Connecting to Wi-Fi",
+  "配网成功": "Network setup complete",
+  "Wi-Fi 配网成功": "Wi-Fi setup complete",
+  "Wi-Fi 密码或认证错误": "Incorrect Wi-Fi password or authentication failed",
+  "未找到 Wi-Fi 热点": "Wi-Fi network not found",
+  "Wi-Fi 连接失败": "Wi-Fi connection failed",
+  "暂未确认连接结果": "Connection result pending",
+  "通信中断，配网结果未确认；正在自动重新连接。": "Connection lost before Wi-Fi setup could be confirmed. Reconnecting…",
+  "通信中断，结果未确认": "Connection lost. Result unconfirmed.",
+  "蓝牙连接已取消": "Bluetooth connection canceled",
+  "无法连接已授权底座": "Could not connect to the authorized dock",
+  "请填写设备用户名和配对码": "Enter the device username and pairing code",
+  "未绑定 · 点击重新绑定": "Unpaired · Click to rebind",
+  "未配网": "Wi-Fi not configured",
+  "正在获取…": "Fetching…",
+  "当前夜间屏保预览": "Current Night Screensaver Preview",
+  "请先添加时间日期组件并保存其设置，再启用夜间屏保。": "Add the Time and Date widget and save its settings before enabling the screensaver.",
+  "设备内置夜间屏保资源尚未就绪，请重新读取设置或升级固件。": "Built-in screensaver images are not ready. Reload settings or update firmware.",
+  "正在停止自动刷新，保存新时段后发送仪表盘首帧…": "Stopping automatic refresh. The first dashboard frame will be sent after saving the new schedule…",
+  "正在保存…": "Saving…",
+  "新时段已保存；当前时间不在屏保时段内，已停止自动刷新并发送仪表盘首帧。": "Schedule saved. It is outside screensaver hours, so automatic refresh stopped and the first dashboard frame was sent.",
+  "新时段已保存；已触发仪表盘首帧更新，请检查屏幕并重新读取状态。": "Schedule saved and the first dashboard refresh started. Check the display and reload its status.",
+  "夜间屏保设置已保存。": "Night screensaver settings saved.",
+  "夜间屏保已关闭。": "Night screensaver disabled.",
+  "设置读取失败": "Could not read settings",
+  "图库读取失败": "Could not read the gallery",
+  "设备内置屏保资源未就绪；可重新读取设置。": "Built-in screensaver images are not ready. Reload settings to try again.",
+  "网络设置": "Network Settings",
+  "SOCKS5 代理": "SOCKS5 Proxy",
+  "开启代理": "Enable Proxy",
+  "无认证可留空": "Leave blank if authentication is not required",
+  "正在读取 ESP 代理设置…": "Reading ESP proxy settings…",
+  "请升级固件后配置。": "Update firmware to configure this setting.",
+  "探测代理": "Test Proxy",
+  "保存到 ESP": "Save to ESP",
+  "端口须为 1–65535。": "Enter a port from 1 to 65535.",
+  "请输入代理服务器 IPv4 地址。": "Enter the proxy server’s IPv4 address.",
+  "设置密码时请同时填写账户。": "Enter a username when setting a password.",
+  "首次设置认证时请同时填写账户和密码。": "Enter both username and password when setting up authentication.",
+  "配置已变化，请先探测连接。": "Settings changed. Test the connection first.",
+  "请先开启代理，再探测连接。": "Enable the proxy before testing.",
+  "正在由 ESP 探测代理地址和账户…": "The ESP is testing the proxy address and credentials…",
+  "正在通过 BLE 安全会话保存…": "Saving over a secure Bluetooth session…",
+  "代理设置已读取。": "Proxy settings loaded.",
+  "代理设置已写入 ESP。": "Proxy settings saved to the ESP.",
+  "代理设置保存失败，请重试。": "Could not save proxy settings. Try again.",
+  "设备故障排查与屏幕输出工具。": "Troubleshooting and display tools.",
+  "仪表盘静态预览与发送": "Static Dashboard Preview and Transfer",
+  "生成屏幕预览": "Generate Display Preview",
+  "发送布局到设备": "Send Layout to Device",
+  "下载本次生成的屏幕图片（PNG）": "Download Display Image (PNG)",
+  "最终屏幕黑白像素图": "Final Monochrome Display Image",
+  "ESP 组件配置": "ESP Widget Configuration",
+  "正在读取 ESP 配置": "Reading ESP settings",
+  "设备未连接": "Device disconnected",
+  "ESP 配置不可用": "ESP settings unavailable",
+  "发送布局并开始自动更新": "Send Layout and Start Automatic Updates",
+  "连接并认证设备后读取配置。": "Connect and authenticate to read settings.",
+  "设备配置未就绪。": "Device settings are not ready.",
+  "组件已移除，网格空间已释放。": "Widget removed and grid space freed.",
+  "此组件暂不可添加": "This widget cannot be added yet",
+  "已到添加上限": "Widget limit reached",
+  "设置并添加": "Configure and Add",
+  "查看设备图片库": "View Device Gallery",
+  "请先选择屏型": "Select a display model first",
+  "查看当前天气和未来几小时预报，包括温度、空气质量、湿度和风力。": "See current weather and hourly forecasts, including temperature, air quality, humidity and wind.",
+  "查看当前时间、星期和日期，也可以设置时区。": "See the time, day and date in your chosen time zone.",
+  "查看农历日期、节气、每日宜忌和时辰信息。": "See the lunar date, solar terms, daily recommendations and traditional hours.",
+  "查看今天的待办事项和完成情况。": "See today’s tasks and what’s done.",
+  "记录重要日期，查看还剩多少天或已经过去多久。": "Track important dates and see how much time is left or has passed.",
+  "查看整月日历和当天日期。": "See the full month with today highlighted.",
+  "查看 Bambu 打印机的运行状态、打印进度和剩余时间。": "See your Bambu printer’s status, progress and time remaining.",
+  "查看 Claude 或 ChatGPT Codex 的用量和剩余额度。": "See Claude or ChatGPT Codex usage and remaining quotas.",
+  "查看 Gmail 收件箱的未读邮件数。每台设备只能配置一个 Gmail 账户。": "See the unread count for one Gmail account per device.",
+  "每天显示一句语录，也可以填写自己的句子。": "Show a daily quote or write your own.",
+  "暂无组件简介。": "No widget description yet.",
   '墨水屏 · 我的设备': 'E-paper · My Device',
   '墨水屏 · 底座配网': 'E-paper · Dock Setup',
   '连接设备蓝牙需要 HTTPS；开发环境可使用 localhost。': 'Bluetooth connection requires HTTPS; localhost is supported for development.',
@@ -633,7 +767,8 @@ function translateNode(node: Node) {
           '未设置图片': 'No image selected', '有未保存更改，设备仍使用已保存设置': 'Unsaved changes; the device still uses saved settings',
         };
         let translatedSummary = normalized;
-        for (const [chinese, english] of Object.entries(phrases)) translatedSummary = translatedSummary.replaceAll(chinese, english);
+        for (const [chinese, english] of Object.entries(phrases).sort(([a], [b]) => b.length - a.length)) translatedSummary = translatedSummary.replaceAll(chinese, english);
+        translatedSummary = translatedSummary.replace(/ · ([^·]+)$/, (match, detail: string) => ENGLISH[detail] ? ` · ${ENGLISH[detail]}` : match);
         if (translatedSummary !== normalized) node.nodeValue = value.replace(normalized, translatedSummary);
         return;
       }
@@ -674,6 +809,24 @@ function translateNode(node: Node) {
         if (parent?.childNodes.length === 1) parent.dataset.uiOriginalText = normalized;
         node.nodeValue = value.replace(normalized, translated);
         return;
+      }
+      if (node.parentElement?.id === 'screensaver-status') {
+        const translatedStatus = normalized
+          .replace(/^设置读取失败：(.+?)(；设备图库已读取。)?$/, (_, detail, gallery) =>
+            `Could not read settings: ${ENGLISH[detail] ?? detail}${gallery ? ' · Device gallery loaded.' : ''}`)
+          .replace(/^设备图库读取失败：(.+)；可点击“重新读取图库”。$/, (_, detail) =>
+            `Could not read the device gallery: ${ENGLISH[detail] ?? detail} · Select Reload Gallery to retry.`)
+          .replace(/^无法读取“(.+)”的设备图片预览：(.+)$/, (_, name, detail) =>
+            `Could not preview “${name}”: ${ENGLISH[detail] ?? detail}`);
+        if (translatedStatus !== normalized) node.nodeValue = value.replace(normalized, translatedStatus);
+        return;
+      }
+      if (node.parentElement instanceof HTMLOptionElement) {
+        const translatedOption = normalized
+          .replace(/( dBm · )(开放|需认证)$/, (_, prefix, security) => prefix + ENGLISH[security])
+          .replace(/^墨水屏底座 (\d+)$/, 'E-paper dock $1')
+          .replace(/^已保存图片未在设备图库中找到（(\d+)）$/, 'Saved image not found in the device gallery ($1)');
+        if (translatedOption !== normalized) node.nodeValue = value.replace(normalized, translatedOption);
       }
       let translatedDynamic = normalized;
       for (const [chinese, english] of [
@@ -723,4 +876,3 @@ if (isEnglish) {
   });
   observer.observe(document.documentElement, {subtree: true, childList: true, characterData: true});
 }
-

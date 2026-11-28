@@ -693,7 +693,7 @@ function dailyQuotePreviewFor(widget?:Partial<Widget>){
  if(snapshot?.valid&&!snapshot.stale&&snapshot.synchronized&&snapshot.date===dailyQuoteShanghaiDate()&&snapshot.mode==='auto')
   // Keep the last real quote visible while the selected language is being
   // saved and the device prepares its matching catalog entry.
-  return {text:snapshot.text,author:snapshot.author,language:snapshot.language};
+  return {text:snapshot.text,author:snapshot.author,language:snapshot.language,catalogIndex:snapshot.catalogIndex};
  return {text:language==='en'?'A new quote is selected offline each day.':'设备每日 00:00 从内置语录中选句',author:'',language};
 }
 

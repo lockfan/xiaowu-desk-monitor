@@ -325,6 +325,7 @@ esp_err_t capture(const dashboard_layout::Snapshot &layout, Capture &out, bool i
             format_local_day(current_utc, "Asia/Shanghai", current_day) &&
             std::strncmp(src.data.date, current_day, sizeof(current_day)) == 0;
         dst.english = src.language == DailyQuoteLanguage::English;
+        dst.catalog_index = src.data.catalog_index;
         std::strncpy(dst.text, src.data.text, sizeof(dst.text) - 1);
         std::strncpy(dst.author, src.data.author, sizeof(dst.author) - 1);
     }

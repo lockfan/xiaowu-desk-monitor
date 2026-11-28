@@ -120,7 +120,7 @@ const DailyQuoteCatalogEntry CATALOG[DAILY_QUOTE_CATALOG_COUNT] = {
     {"美，是一件令人战栗、又令人敬畏的事。", "Beauty is a terrible and awful thing.", "陀思妥耶夫斯基", "Fyodor Dostoevsky"},
     {"有爱，纵无幸福，也依然可以活下去。", "Where there is love, you can live even without happiness.", "佚名", "Anonymous"},
     {"生存还是毁灭，这是一个值得考虑的问题。", "To be, or not to be: that is the question.", "莎士比亚", "William Shakespeare"},
-    {"全世界是一个舞台，所有的男男女女不过是演员。", "All the world’s a stage, and all the men and women merely players.", "莎士比亚", "William Shakespeare"},
+    {"全世界是一个舞台，所有的男男女女不过是演员。", "All the world‘s a stage, and all the men and women merely players.", "莎士比亚", "William Shakespeare"},
     {"名字有什么关系？玫瑰不叫玫瑰，依然芳香如故。", "A rose by any other name would smell as sweet.", "莎士比亚", "William Shakespeare"},
     {"愚者自以为聪明，智者则有自知之明。", "The fool doth think he is wise, but the wise man knows himself to be a fool.", "莎士比亚", "William Shakespeare"},
     {"一无所有的人，什么也得不到。", "Nothing will come of nothing.", "莎士比亚", "William Shakespeare"},
@@ -272,7 +272,6 @@ const DailyQuoteCatalogEntry CATALOG[DAILY_QUOTE_CATALOG_COUNT] = {
     {"并非凡重要者皆可计量，凡可计量者也未必重要。", "Not everything that counts can be counted, and not everything that can be counted counts.", "威廉·布鲁斯·卡梅伦", "William Bruce Cameron"},
     {"若我看得更远，那是因为我站在巨人的肩上。", "If I have seen further, it is by standing on the shoulders of giants.", "牛顿", "Isaac Newton"},
     {"我能计算天体运行，却无法计算人心的疯狂。", "I can calculate the motions of the heavenly bodies, but not the madness of people.", "佚名", "Anonymous"},
-    {"我不知道世人如何看我；于我自己，不过像个海边嬉戏的孩子，偶尔拾到一枚更光滑的卵石、一只更美丽的贝壳，便自得其乐；而真理的汪洋，仍未探明地展现在我面前。", "I do not know what I may appear to the world, but to myself I seem to have been only like a boy playing on the sea-shore, and diverting myself in now and then finding a smoother pebble or a prettier shell than ordinary, whilst the great ocean of truth lay all undiscovered before me.", "牛顿", "Isaac Newton"},
     {"过去属于死神，未来属于你自己。", "The past belongs to Death, the future belongs to you.", "佚名", "Anonymous"},
     {"不要温和地走进那个良夜，", "Do not go gentle into that good night.", "狄兰·托马斯", "Dylan Thomas"},
     {"怒斥吧，怒斥光的消逝。", "Rage, rage against the dying of the light.", "狄兰·托马斯", "Dylan Thomas"},
@@ -366,7 +365,8 @@ const DailyQuoteCatalogEntry CATALOG[DAILY_QUOTE_CATALOG_COUNT] = {
     {"我栖居于可能之中。", "I dwell in Possibility.", "艾米莉·狄金森", "Emily Dickinson"},
     {"没有什么比坚定的志向，更能使心灵安宁。", "Nothing contributes so much to tranquillize the mind as a steady purpose.", "玛丽·雪莱", "Mary Shelley"},
     {"人的善，在于灵魂依德性而行；若德性不止一种，便循其至善与圆满者而行。", "The good for man is an activity of the soul in accordance with virtue.", "亚里士多德", "Aristotle"},
-    {"先告诉自己要成为什么样的人，再去做该做的事。", "First say to yourself what you would be; then do what you have to do.", "爱比克泰德", "Epictetus"}
+    {"先告诉自己要成为什么样的人，再去做该做的事。", "First say to yourself what you would be; then do what you have to do.", "爱比克泰德", "Epictetus"},
+    {"吾日三省吾身。", "Each day, I take an honest look at myself—again and again.", "孔子（弟子记录）", "Confucius (recorded by disciples)"}
 };
 }
 

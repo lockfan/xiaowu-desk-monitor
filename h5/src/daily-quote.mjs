@@ -1,4 +1,5 @@
 import {renderFieldBinding,renderFieldBindingsAttribute,serializeRenderFieldBindings} from './dashboard-field-bindings.mjs';
+import {catalogQuoteLayouts,shortQuoteAuthorIndices} from './daily-quote-catalog-layout.mjs';
 // Layout is calculated in final panel pixels, then scaled into the 800x120 SVG viewBox.
 // The 2x1 dashboard export scales that viewBox back to 533 1/3 x 80, so net scale is 1:1.
 const SVG_SCALE = 1.5;
@@ -462,26 +463,60 @@ function dailyQuoteBindings(text,author){
     'daily-quote.author':renderFieldBinding('daily-quote.render-input',['author'],author,true)};
 }
 
+export function dailyQuoteDisplayLayout(quote, language) {
+  const index = quote.catalogIndex;
+  const text = String(quote.text ?? '');
+  const plan = Number.isInteger(index) && index >= 0
+    ? catalogQuoteLayouts[index * 2 + Number(language === 'en')] : undefined;
+  if (plan) {
+    const bytes = new TextEncoder().encode(text);
+    let fingerprint = 2166136261;
+    for (const byte of bytes) fingerprint = Math.imul(fingerprint ^ byte, 16777619) >>> 0;
+    if (fingerprint === plan[0]) {
+      const decoder = new TextDecoder();
+      const lines = [], xs = [], ys = [], anchors = [];
+      let start = 0;
+      for (let i = 2; i < plan.length; i += 2) {
+        const end = plan[i], position = plan[i+1];
+        lines.push(decoder.decode(bytes.subarray(start,end)).trim());
+        xs.push(position >> 7);
+        ys.push(position & 127);
+        anchors.push('start');
+        start = end;
+      }
+      const shortAuthor = language === 'en' && shortQuoteAuthorIndices.has(index);
+      return {lines,xs,ys,anchors,fontSize:plan[1],shortAuthor};
+    }
+  }
+  return quoteTextLayout(text,language);
+}
+
+function displayedQuoteAuthor(quote, layout) {
+  const author = normalizeText(quote.author);
+  const suffix = layout.shortAuthor ? author.indexOf(' (') : -1;
+  return suffix > 0 ? author.slice(0, suffix) : author;
+}
+
 export function dailyQuoteSvg(quote = {}) {
   const language = quote.language === 'en' ? 'en' : 'zh';
   const text = normalizeText(quote.text);
-  const author = normalizeText(quote.author);
-  const layout = quoteTextLayout(text, language);
+  const layout = dailyQuoteDisplayLayout(quote, language);
+  const author = displayedQuoteAuthor(quote, layout);
   const lines = layout.lines.map((line, index) =>
     `<tspan x="${layout.xs[index]}" y="${layout.ys[index]}" text-anchor="${layout.anchors[index]}">${escapeXml(normalizeQuoteText(line, language))}</tspan>`).join('');
   const authorLabel = author ? `— ${author}` : '';
   const bindings=dailyQuoteBindings(text,author);
   const ariaText=normalizeQuoteText(text,language);
-  return `<svg data-layout-version="h5-author-t12-v10" lang="${language}" ${renderFieldBindingsAttribute(bindings)} viewBox="0 0 800 120" role="img" aria-label="${escapeXml([ariaText, authorLabel].filter(Boolean).join(' '))}" xmlns="http://www.w3.org/2000/svg"><rect width="800" height="120" fill="#fff"/><g transform="scale(${SVG_SCALE})"><text class="quote-body" data-render-policy="vector-text" data-render-field="daily-quote.body" font-family='${QUOTE_FONT_FAMILY}' font-size="${layout.fontSize}" font-weight="700" fill="#171717">${lines}</text><g class="quote-author" data-render-field="daily-quote.author" data-refresh-policy="mono-static">${authorMarkup(author)}</g></g></svg>`;
+  return `<svg data-layout-version="h5-author-t12-v10" lang="${language}" ${renderFieldBindingsAttribute(bindings)} viewBox="0 0 800 120" role="img" aria-label="${escapeXml([ariaText, authorLabel].filter(Boolean).join(' '))}" xmlns="http://www.w3.org/2000/svg"><rect width="800" height="120" fill="#fff"/><g transform="scale(${SVG_SCALE})"><text class="quote-body" data-render-policy="gray-ink" data-render-field="daily-quote.body" font-family='${QUOTE_FONT_FAMILY}' font-size="${layout.fontSize}" font-weight="700" fill="#171717">${lines}</text><g class="quote-author" data-render-field="daily-quote.author" data-refresh-policy="mono-static">${authorMarkup(author)}</g></g></svg>`;
 }
 
 export function updateDailyQuoteSvg(root, quote = {}) {
   if (!root || root.querySelector(':focus')) return false;
   const language = quote.language === 'en' ? 'en' : 'zh';
   const text = normalizeText(quote.text);
-  const author = normalizeText(quote.author);
+  const layout = dailyQuoteDisplayLayout(quote, language);
+  const author = displayedQuoteAuthor(quote, layout);
   const serializedBindings=serializeRenderFieldBindings(dailyQuoteBindings(text,author));
-  const layout = quoteTextLayout(text, language);
   const body = root.querySelector('.quote-body');
   const credit = root.querySelector('.quote-author');
   if (!body || !credit) return false;

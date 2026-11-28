@@ -16,6 +16,7 @@ struct QuoteView {
     bool english = false;
     char text[321]{};
     char author[64]{};
+    uint16_t catalog_index = UINT16_MAX;
 };
 
 // Renders the quote into the component's current grid-derived pixel bounds.
