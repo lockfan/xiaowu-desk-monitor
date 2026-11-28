@@ -1,64 +1,64 @@
-# 小屋先森仪表助手
+# Lockfan’s E-Paper Dashboard
 
-[English](README.en.md)
+[中文](README.zh.md)
 
-我做了块 7.5 英寸的桌面墨水屏，看时间、天气、待办，也能瞄一眼 3D 打印还剩多久。想换布局，就在网页上拖一拖。换上照片，从磁吸底座上拿下来，断电也能留着这张图。
+I built a 7.5-inch e-paper display for my desk. It shows the time, weather, to-dos and how long my 3D print has left. Drag widgets around in your browser to change the layout. Put a photo on it and lift it off the magnetic dock. The picture stays even with the power off.
 
-![桌面墨水屏实拍，屏上显示天气、待办和打印进度](docs/images/dashboard-device.jpg)
+![The dashboard on my desk showing weather, tasks and print progress](docs/images/dashboard-device.jpg)
 
-## 先说好
+## Before you fork
 
-本仓库的自有源码采用 [PolyForm Noncommercial 1.0.0](LICENSE)，允许非商用使用、修改和分发。第三方代码、组件和字体沿用各自的许可。
+Original source code in this repository is licensed under [PolyForm Noncommercial 1.0.0](LICENSE), which permits noncommercial use, modification, and distribution. Third-party code, components, and fonts retain their own licenses.
 
-发布后不再维护，不接 PR，不回 Issue（除非是致命问题）。想加功能，建议自己 fork，然后就可以 vibe coding 了。
+I won’t maintain this release or accept PRs. I’ll only reply to issues about bugs that make it unusable. Want another feature? Fork it and vibe-code your own.
 
-## Standalone 自托管版
+## Standalone self-hosted edition
 
-用 ESP-IDF 编译固件并通过 USB 刷入，再按下面的步骤部署 H5 控制页和数据服务。
+Build the firmware with ESP-IDF and flash it over USB. Follow the steps below to host the web interface and data services.
 
-## 想省点时间？用 Plus 网页刷机
+## Short on time? Flash Plus from your browser
 
-硬件装好，插上 USB，就能在我的网站上刷固件、配 Wi-Fi、选组件，省去自己搭服务器的步骤。
+Once the hardware is assembled, plug it in over USB. My website handles flashing, Wi-Fi setup and widget selection. There’s no server to host.
 
-Plus 用四阶灰度平滑字体边缘，再用算法加深笔画中心，字看起来平滑又清楚。后续的新组件和 AI 玩法会通过 OTA 推送。
+Plus uses four shades of gray to smooth the edges of letters while keeping the center of each stroke dark and crisp. Future over-the-air (OTA) updates will bring more widgets and AI features.
 
-[看看 Plus 网页刷机版和自托管版有什么区别](https://ink.lockfan.im/plus.html?lang=zh)
+[See how the web-flash version differs](https://ink.lockfan.im/plus-en.html?lang=en)
 
-## BOM 清单和外壳模型
+## Parts list and case model
 
-[去 MakerWorld 下载 Standalone 版 BOM 清单和外壳模型](https://makerworld.com/zh/models/3696287)
+[Download the Standalone parts list and case models on MakerWorld](https://makerworld.com/zh/models/3696287)
 
-## 自己部署，要准备什么？
+## What you need for DIY
 
-- 找台能一直开着的电脑、NAS 或服务器，用 Docker 或 Node.js 24 跑 H5 控制页和数据服务。
-- 按需准备凭据：看天气要和风天气的 Host 和 Key，看 Gmail 未读数要 Google OAuth 客户端 ID 和密钥，看 Codex 额度要对应的 OAuth 客户端 ID 和自己的 `auth.json`。只用时钟、日历和照片就跳过这步。
+- An always-on computer, NAS or server. Docker or Node.js 24 runs the web interface and data service.
+- Credentials for the widgets you use. Weather needs a QWeather host and key. Gmail needs a Google OAuth client ID and secret. Codex needs the matching OAuth client ID and your own `auth.json`. Just using the clock, calendar or photos? Skip this part.
 
-## 先把网页跑起来
+## Run the web interface
 
-`cp .env.example .env`，按需填：
+Run `cp .env.example .env` and fill in what you need.
 
-| 用途 | 配置 |
+| For | Setting |
 | --- | --- |
-| 设备连服务 | `MSP_DEVICE_PROVIDER_ORIGIN` 填 ESP 能访问的地址。可信局域网用 HTTP 时设 `MSP_PROVIDER_DEV_HTTP=1`（令牌明文传输）。 |
-| 网页域名 | `MSP_PUBLIC_ORIGIN` 填完整 HTTPS 地址。 |
-| 和风天气 | `MSP_QWEATHER_API_HOST`、`MSP_QWEATHER_API_KEY` 填和风分配的 Host 和 Key。 |
-| Codex 额度 | `MSP_CODEX_OAUTH_CLIENT_ID` 填登录用的 OAuth 客户端 ID，再到组件里导入 `auth.json`。 |
-| Gmail 未读数 | `MSP_GMAIL_OAUTH_CLIENT_ID`、`MSP_GMAIL_OAUTH_CLIENT_SECRET` 填 Google OAuth 凭据，权限用 `gmail.labels`。域名部署时，Google 和 `MSP_GMAIL_OAUTH_REDIRECT_URI` 都填 `https://你的域名/gmail/oauth/callback`。 |
+| Device connection | Set `MSP_DEVICE_PROVIDER_ORIGIN` to an address the ESP can reach. For HTTP on a trusted LAN, set `MSP_PROVIDER_DEV_HTTP=1`. HTTP sends tokens in plain text. |
+| Web address | Set `MSP_PUBLIC_ORIGIN` to your full HTTPS origin, e.g. `https://ink.example.com`. |
+| Weather | Set `MSP_QWEATHER_API_HOST` and `MSP_QWEATHER_API_KEY` to your QWeather host and key. |
+| Codex usage | Set `MSP_CODEX_OAUTH_CLIENT_ID` to the OAuth client ID used to sign in. Import `auth.json` in the widget settings. |
+| Gmail unread count | Set `MSP_GMAIL_OAUTH_CLIENT_ID` and `MSP_GMAIL_OAUTH_CLIENT_SECRET` to your Google OAuth credentials. Use the `gmail.labels` scope. For your own domain, register `https://your-domain/gmail/oauth/callback` with Google and set `MSP_GMAIL_OAUTH_REDIRECT_URI` to the same URL. |
 
-**docker**
+**Docker**
 
 ```sh
 docker build -t moshuiping-diy .
 docker run -d --name moshuiping-diy --restart unless-stopped --env-file .env -p 8081:8081 moshuiping-diy
 ```
 
-改过 `.env`，要重建容器才生效。如果在 Docker 主机上用本地回调登录 Gmail，把 `MSP_GMAIL_OAUTH_DOCKER_LOCAL` 设成 `1`，在这台电脑的浏览器里登录。
+Recreate the container after editing `.env`. For a local Gmail callback, set `MSP_GMAIL_OAUTH_DOCKER_LOCAL=1` and sign in from a browser on the Docker host.
 
-**用 Node.js 24**，先跑 `npm ci`，再跑 `npm run serve:phone`。下次启动用 `npm start` 就行。
+**Node.js 24** — Run `npm ci`, then `npm run serve:phone`. Next time, run `npm start`.
 
-## 再给 ESP 刷固件
+## Build and flash the firmware
 
-执行以下命令
+Run these commands in Bash from the repository root.
 
 ```sh
 git clone --branch v5.5.5 --recursive https://github.com/espressif/esp-idf.git .tools/esp-idf
@@ -69,10 +69,10 @@ python tools/apply-idf-patches.py
 idf.py -C firmware build
 ```
 
-插上 USB，把 `PORT` 换成你的串口，运行 `idf.py -C firmware -p PORT flash`。这条命令会一起刷入分区表、固件和字库。旧设备里有想留的配置或图片，先备份。
+If the device already has settings or photos you want to keep, back them up first. Connect it over USB, replace `PORT` with its serial port and run `idf.py -C firmware -p PORT flash`. This writes the partition table, firmware and fonts together.
 
-## 第一次连接
+## First connection
 
-用带蓝牙的电脑和支持 Web Bluetooth 的 Chrome 或 Edge。如果服务跑在这台电脑上，打开 `http://localhost:8081`。如果网页跑在 NAS 上，从电脑访问时用配好的 HTTPS 域名。
+Use Chrome or Edge with Web Bluetooth on a computer with Bluetooth. Open `http://localhost:8081` if the service runs on that computer. For a NAS, open your HTTPS domain instead.
 
-点「连接」，选名字以 `MSP_` 开头的蓝牙设备，绑定、配 Wi-Fi。然后进「仪表盘设置」，加组件、拖位置、保存。想放照片，回首页选「静态图片」。
+Click **Connect**, pick the device starting with `MSP_`, pair it and set up Wi-Fi. Open **Dashboard Settings** to add widgets, drag them into place and save. To show a photo, choose **Static Image** on the home page.
