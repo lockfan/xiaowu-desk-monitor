@@ -8,7 +8,7 @@ I built a 7.5-inch e-paper display for my desk. It shows the time, weather, to-d
 
 ## Before you fork
 
-Original source code in this repository is licensed under [PolyForm Noncommercial 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0), which permits noncommercial use, modification, and distribution. Third-party code, components, and fonts retain their own licenses.
+Original source code in this repository is licensed under [PolyForm Noncommercial 1.0.0](LICENSE), which permits noncommercial use, modification, and distribution. Third-party code, components, and fonts retain their own licenses.
 
 I won’t maintain this release or accept PRs. I’ll only reply to issues about bugs that make it unusable. Want another feature? Fork it and vibe-code your own.
 

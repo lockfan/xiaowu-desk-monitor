@@ -8,7 +8,7 @@
 
 ## 先说好
 
-本仓库的自有源码采用 [PolyForm Noncommercial 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0)，允许非商用使用、修改和分发。第三方代码、组件和字体沿用各自的许可。
+本仓库的自有源码采用 [PolyForm Noncommercial 1.0.0](LICENSE)，允许非商用使用、修改和分发。第三方代码、组件和字体沿用各自的许可。
 
 发布后不再维护，不接 PR，不回 Issue（除非是致命问题）。想加功能，建议自己 fork，然后就可以 vibe coding 了。
 
