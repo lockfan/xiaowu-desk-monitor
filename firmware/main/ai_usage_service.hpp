@@ -25,11 +25,12 @@ struct PendingCredentialCommit {
     AiUsageLanguage language = AiUsageLanguage::Default;
     int64_t refresh_issued_at_utc = 0;
     AiUsageData data{};
+    bool claude = false;
 };
 static_assert(sizeof(PendingCredentialCommit) <= 1024,
               "Pending AI credential handoff exceeded its bounded PSRAM budget");
 
-// claim marks a ready, owner-bound Codex preview Committing before copying its
+// claim marks a ready, owner-bound AI preview Committing before copying its
 // secrets. Call before taking the manager mutex. finish must run after releasing
 // the manager mutex on every path; success clears the preview and publishes its
 // usage snapshot against the manager-assigned per-instance revision.

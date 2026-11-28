@@ -21,6 +21,7 @@ struct AiUsageView {
     Language language = Language::Default;
     bool has_data = false;
     bool dynamic_ready = true;
+    bool claude = false;
     AiUsageDataView data{};
 };
 

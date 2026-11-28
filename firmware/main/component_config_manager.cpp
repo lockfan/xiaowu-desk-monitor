@@ -914,7 +914,7 @@ bool make_credentials(component_config_json::Arena &arena, const char *kind,
     const cJSON *auth_op = field(auth, "op");
     const bool consume_pending = is_string(auth_op) && std::strcmp(auth_op->valuestring, "consume-pending") == 0;
     if (consume_pending) {
-        if (!pending || !pending->refresh_token[0] || !pending->account_id[0]) return false;
+        if (!pending || !pending->refresh_token[0] || (!pending->claude && !pending->account_id[0])) return false;
         for (const cJSON *entry = existing ? existing->child : nullptr; entry; entry = entry->next) {
             if (!entry->string || std::strcmp(entry->string, "refreshToken") == 0 ||
                 std::strcmp(entry->string, "accountId") == 0 ||
@@ -985,16 +985,22 @@ bool make_upsert_instance(component_config_json::Arena &arena, const cJSON *chan
     if (valid_settings != ESP_OK || valid_credentials != ESP_OK) return false;
     if (std::strcmp(kind, "ai_usage") == 0) {
         char provider[16]{};
-        if (!get_string(settings, "provider", provider, sizeof(provider)) || std::strcmp(provider, "codex") != 0) return false;
+        if (!get_string(settings, "provider", provider, sizeof(provider))) return false;
+        const bool claude = std::strcmp(provider, "claude") == 0;
         const cJSON *auth = field(ops, "authJson");
         const cJSON *auth_op = field(auth, "op");
         if (is_string(auth_op) && std::strcmp(auth_op->valuestring, "consume-pending") == 0) {
             char language[12]{};
             const char *pending_language = pending && pending->language == AiUsageLanguage::Chinese ? "zh" :
                 pending && pending->language == AiUsageLanguage::English ? "en" : "default";
-            if (!pending || std::strcmp(id, pending->instance_id) != 0 ||
+            if (!pending || claude != pending->claude || std::strcmp(id, pending->instance_id) != 0 ||
                 !get_string(settings, "language", language, sizeof(language)) ||
                 std::strcmp(language, pending_language) != 0) return false;
+        } else {
+            char previous_provider[16]{};
+            if (existing && (!get_string(field(existing, "settings"), "provider", previous_provider, sizeof(previous_provider)) ||
+                std::strcmp(provider, previous_provider) != 0)) return false;
+            if (claude && !existing) return false;
         }
     }
     for (const cJSON *credential = ops ? ops->child : nullptr; credential; credential = credential->next) {
@@ -1020,6 +1026,11 @@ bool make_upsert_instance(component_config_json::Arena &arena, const cJSON *chan
         runtime_changed = false;
     }
     uint32_t next = 1;
+    if (!existing && std::strcmp(kind, "ai_usage") == 0) {
+        // A removed AI instance may still have an in-flight request. Never reuse its revision.
+        if (manager.revision == UINT32_MAX) return false;
+        next = manager.revision + 1U;
+    }
     if (existing && get_number(existing, "configRevision", old_revision)) {
         if (old_revision >= UINT32_MAX) return false;
         next = static_cast<uint32_t>(old_revision) + (runtime_changed ? 1U : 0U);
@@ -1100,9 +1111,6 @@ esp_err_t build_submit_candidate(const cJSON *request_root, const char *request_
                 validate_credentials(kind, field(change, "credentials")) != ESP_OK ||
                 (existing && std::strcmp(old_kind, kind) != 0)) return ESP_ERR_INVALID_ARG;
             if (std::strcmp(kind, "ai_usage") == 0) {
-                char provider[16]{};
-                if (!get_string(field(change, "settings"), "provider", provider, sizeof(provider)) || std::strcmp(provider, "codex") != 0)
-                    return ESP_ERR_NOT_SUPPORTED;
                 const cJSON *credentials = field(change, "credentials");
                 const cJSON *auth = field(credentials, "authJson");
                 const cJSON *auth_op = field(auth, "op");
@@ -1432,7 +1440,9 @@ esp_err_t handle_json(const uint8_t *request, size_t request_bytes,
             }
             if (result == ESP_OK && std::strcmp(kind, "ai_usage") == 0) {
                 const cJSON *token = field(credentials, "refreshToken"), *account = field(credentials, "accountId");
-                const bool configured = is_string(token) && token->valuestring[0] && is_string(account) && account->valuestring[0];
+                const cJSON *provider = field(field(item, "settings"), "provider");
+                const bool claude = is_string(provider) && std::strcmp(provider->valuestring, "claude") == 0;
+                const bool configured = is_string(token) && token->valuestring[0] && (claude || (is_string(account) && account->valuestring[0]));
                 if (!add_string(manager.arena, credential_state, "authJson", configured ? "configured" : "missing")) result = ESP_ERR_NO_MEM;
             } else for (const cJSON *secret = credentials ? credentials->child : nullptr; result == ESP_OK && secret; secret = secret->next) {
                 if (!secret->string || !is_secret_name(secret->string)) continue;
@@ -1699,8 +1709,11 @@ esp_err_t copy_ai(AiUsageLegacyExport &out, uint32_t &revision) {
         char kind[33]{}, provider[16]{};
         if (!get_string(item, "kind", kind, sizeof(kind)) || std::strcmp(kind, "ai_usage") != 0) continue;
         const cJSON *settings = field(item, "settings"), *credentials = field(item, "credentials");
-        if (!get_string(settings, "provider", provider, sizeof(provider)) || std::strcmp(provider, "codex") != 0 || out.count >= AI_USAGE_MAX_INSTANCES) { result = ESP_ERR_NOT_SUPPORTED; break; }
+        const cJSON *token = field(credentials, "refreshToken");
+        if (!is_string(token) || !token->valuestring[0]) continue;
+        if (!get_string(settings, "provider", provider, sizeof(provider)) || out.count >= AI_USAGE_MAX_INSTANCES) { result = ESP_ERR_NOT_SUPPORTED; break; }
         AiUsageLegacyCredential &target = out.codex[out.count++];
+        target.claude = std::strcmp(provider, "claude") == 0;
         char language[12]{}; double issued = 0, rev = 0;
         if (!get_string(item, "id", target.id, sizeof(target.id)) || !get_string(credentials, "refreshToken", target.refresh_token, sizeof(target.refresh_token)) ||
             !get_string(credentials, "accountId", target.account_id, sizeof(target.account_id)) || !get_string(settings, "language", language, sizeof(language)) ||
@@ -1920,14 +1933,16 @@ esp_err_t rotate_ai_usage_token(const char *instance_id, uint32_t expected_confi
     double old_revision = 0, old_issued_at = 0;
     if (result == ESP_OK && (!old_item || !get_string(old_item, "kind", kind, sizeof(kind)) ||
         std::strcmp(kind, "ai_usage") != 0 || !get_string(settings, "provider", provider, sizeof(provider)) ||
-        std::strcmp(provider, "codex") != 0 || !get_number(old_item, "configRevision", old_revision) ||
+        !get_number(old_item, "configRevision", old_revision) ||
         old_revision != expected_config_revision || !get_number(credentials, "refreshIssuedAtUtc", old_issued_at)))
         result = ESP_ERR_INVALID_STATE;
+    // Claude refresh runs only on the periodic worker. Rotating its token does not invalidate usage from the same account.
+    const bool keep_usage_revision = std::strcmp(provider, "claude") == 0;
     const cJSON *old_token = result == ESP_OK ? field(credentials, "refreshToken") : nullptr;
     if (result == ESP_OK && (!is_string(old_token) || !old_token->valuestring[0])) result = ESP_ERR_INVALID_STATE;
     if (result == ESP_OK && (std::strcmp(old_token->valuestring, refresh_token) != 0 ||
         old_issued_at != static_cast<double>(refresh_issued_at_utc))) {
-        if (expected_config_revision == UINT32_MAX || manager.revision == UINT32_MAX) result = ESP_ERR_INVALID_SIZE;
+        if ((!keep_usage_revision && expected_config_revision == UINT32_MAX) || manager.revision == UINT32_MAX) result = ESP_ERR_INVALID_SIZE;
         else changed = true;
     }
     if (result == ESP_OK && changed) {
@@ -1961,7 +1976,7 @@ esp_err_t rotate_ai_usage_token(const char *instance_id, uint32_t expected_confi
                 if (key && std::strcmp(key, "credentials") == 0) {
                     if (!add_node(manager.arena, copy, new_credentials, key)) result = ESP_ERR_NO_MEM;
                 } else if (key && std::strcmp(key, "configRevision") == 0) {
-                    if (!add_number(manager.arena, copy, key, expected_config_revision + 1U)) result = ESP_ERR_NO_MEM;
+                    if (!add_number(manager.arena, copy, key, expected_config_revision + (keep_usage_revision ? 0U : 1U))) result = ESP_ERR_NO_MEM;
                 } else {
                     cJSON *part_copy = clone_node(manager.arena, part);
                     if (!part_copy || !add_node(manager.arena, copy, part_copy, key)) result = ESP_ERR_NO_MEM;
@@ -1997,7 +2012,7 @@ esp_err_t rotate_ai_usage_token(const char *instance_id, uint32_t expected_confi
             manager.ready = false;
         }
     }
-    if (result == ESP_OK) updated_config_revision = expected_config_revision + (changed ? 1U : 0U);
+    if (result == ESP_OK) updated_config_revision = expected_config_revision + (changed && !keep_usage_revision ? 1U : 0U);
     if (result != ESP_OK) secure_clear(manager.candidate, store::REQUIRED_BUFFER_BYTES);
     manager.arena.reset();
     secure_clear(kind, sizeof(kind)); secure_clear(provider, sizeof(provider));

@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
-project(moshuiping_base VERSION 0.5.350)
+project(moshuiping_base VERSION 0.5.351)
 if(CONFIG_MSP_PRESERVE_WIFI_ON_BLE)
     file(READ "$ENV{IDF_PATH}/components/wifi_provisioning/src/manager.c" MSP_PROVISIONING_SOURCE)
     string(FIND "${MSP_PROVISIONING_SOURCE}" "MSP: disconnect only for an explicit authenticated Wi-Fi update." MSP_PATCH_POSITION)

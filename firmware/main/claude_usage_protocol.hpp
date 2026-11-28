@@ -2,9 +2,20 @@
 
 #include "ai_usage_protocol.hpp"
 
+#include <cstdio>
+
 namespace claude_usage_protocol {
 constexpr size_t CALLBACK_MAX_BYTES = 2048;
 constexpr size_t CODE_MAX_BYTES = 1024;
+
+inline bool refresh_body(char *out, size_t capacity, const char *client_id, const char *token) {
+    if (!out || !capacity || !client_id || !token || !token[0]) return false;
+    for (const unsigned char *p = reinterpret_cast<const unsigned char *>(token); *p; ++p)
+        if (*p < 0x21 || *p > 0x7e || *p == '"' || *p == '\\') return false;
+    const int count = std::snprintf(out, capacity,
+        "{\"grant_type\":\"refresh_token\",\"client_id\":\"%s\",\"refresh_token\":\"%s\"}", client_id, token);
+    return count > 0 && static_cast<size_t>(count) < capacity;
+}
 
 inline int hex(char c) {
     return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 :

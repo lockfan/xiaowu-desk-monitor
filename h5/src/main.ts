@@ -577,7 +577,7 @@ function scheduleWeatherSnapshotRead(delayMs = 0, replacePending = false) {
 export async function createAiUsageSession(freshTicket=false) {
   const current=client, revision=generation;
   if(!current||!authenticated||!current.isConnected||!weatherProxyIp)throw new Error('AI_DEVICE_NOT_CONNECTED');
-  if(!current.reportedFirmwareCapabilities.some(cap=>cap==='ai-gpt-v1'||cap==='ai-v2'))throw new Error('AI_FIRMWARE_UNSUPPORTED');
+  if(!current.reportedFirmwareCapabilities.some(cap=>cap==='ai-gpt-v1'||cap==='ai-v2'||cap==='ai-v3'))throw new Error('AI_FIRMWARE_UNSUPPORTED');
   if(deviceOperationBusy())throw new Error('AI_DEVICE_BUSY');
   aiUsageSessionActive=true;
   let released=false;
@@ -587,7 +587,7 @@ export async function createAiUsageSession(freshTicket=false) {
     await waitForDeviceStatePoll();
     const ticket=await current.getWeatherHttpTicket(freshTicket);
     if(!isCurrent())throw new Error('AI_CONNECTION_CHANGED');
-    return {ip:weatherProxyIp,ticket,isCurrent,release,supportsClaude:current.reportedFirmwareCapabilities.includes('ai-v2')};
+    return {ip:weatherProxyIp,ticket,isCurrent,release,supportsClaude:current.reportedFirmwareCapabilities.some(cap=>cap==='ai-v2'||cap==='ai-v3'),supportsClaudeSave:current.reportedFirmwareCapabilities.includes('ai-v3')};
   }catch(error){release();throw error;}
 }
 

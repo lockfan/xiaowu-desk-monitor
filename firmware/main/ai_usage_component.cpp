@@ -63,6 +63,9 @@ static_assert(std::is_trivially_copyable_v<AiUsageStore>);
 
 component::Settings<AiUsageStore> settings;
 component::DataBuffer<AiUsageData, AI_USAGE_MAX_INSTANCES> latest_data;
+using RuntimeIds = char[AI_USAGE_MAX_INSTANCES][AI_USAGE_ID_MAX_BYTES + 1];
+RuntimeIds *runtime_ids = nullptr;
+static_assert(sizeof(RuntimeIds) == 585);
 static_assert((sizeof(AiUsageData) + sizeof(component::DataMeta)) * AI_USAGE_MAX_INSTANCES <= 2048);
 uint32_t revisions[AI_USAGE_MAX_INSTANCES]{};
 constexpr int64_t DATA_TTL_US = 5LL * 60 * 1000000;
@@ -124,15 +127,52 @@ void unlock_manager_ai_export() {
     if (manager_copy_mutex) xSemaphoreGive(manager_copy_mutex);
 }
 
+size_t runtime_slot_locked(const char *id) {
+    if (runtime_ids) for (size_t slot = 0; slot < AI_USAGE_MAX_INSTANCES; ++slot)
+        if (std::strcmp((*runtime_ids)[slot], id) == 0) return slot;
+    return AI_USAGE_MAX_INSTANCES;
+}
+
 esp_err_t ensure_runtime_buffer_locked(const AiUsageLegacyExport &snapshot) {
-    if (snapshot.count == 0) return ESP_OK;
-    esp_err_t result = latest_data.init();
+    if (snapshot.count == 0) {
+        if (runtime_ids) {
+            heap_caps_free(runtime_ids);
+            runtime_ids = nullptr;
+            latest_data.release();
+        }
+        return ESP_OK;
+    }
+    if (!runtime_ids) {
+        runtime_ids = static_cast<RuntimeIds *>(heap_caps_calloc(1, sizeof(RuntimeIds), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+        if (!runtime_ids) return ESP_ERR_NO_MEM;
+    }
+    const esp_err_t result = latest_data.init();
     if (result != ESP_OK) return result;
+    for (size_t slot = 0; slot < AI_USAGE_MAX_INSTANCES; ++slot) {
+        auto &id = (*runtime_ids)[slot];
+        if (!id[0]) continue;
+        bool retained = false;
+        for (size_t i = 0; i < snapshot.count; ++i)
+            retained = retained || std::strcmp(id, snapshot.codex[i].id) == 0;
+        if (!retained) {
+            latest_data.reset(slot, 0);
+            id[0] = '\0';
+        }
+    }
     for (size_t i = 0; i < snapshot.count; ++i) {
+        const auto &credential = snapshot.codex[i];
+        size_t slot = runtime_slot_locked(credential.id);
+        if (slot == AI_USAGE_MAX_INSTANCES) {
+            slot = runtime_slot_locked("");
+            if (slot == AI_USAGE_MAX_INSTANCES) return ESP_ERR_INVALID_STATE;
+            std::strcpy((*runtime_ids)[slot], credential.id);
+            latest_data.reset(slot, credential.revision);
+            continue;
+        }
         AiUsageData ignored_data{};
         component::DataMeta meta{};
-        if (!latest_data.copy(i, snapshot.codex[i].revision, ignored_data, meta))
-            latest_data.reset(i, snapshot.codex[i].revision);
+        if (!latest_data.copy(slot, credential.revision, ignored_data, meta))
+            latest_data.reset(slot, credential.revision);
     }
     return ESP_OK;
 }
@@ -476,12 +516,13 @@ esp_err_t ai_usage_component_remove(const char *id) {
 bool ai_usage_component_copy_codex(const char *id,
                                    char *refresh_token, size_t refresh_capacity,
                                    char *account_id, size_t account_capacity, uint32_t *revision,
-                                   AiUsageLanguage *language, int64_t *refresh_issued_at_utc) {
+                                   AiUsageLanguage *language, int64_t *refresh_issued_at_utc, bool *claude) {
     if (refresh_token && refresh_capacity) std::memset(refresh_token, 0, refresh_capacity);
     if (account_id && account_capacity) std::memset(account_id, 0, account_capacity);
     if (revision) *revision = 0;
     if (language) *language = AiUsageLanguage::Default;
     if (refresh_issued_at_utc) *refresh_issued_at_utc = 0;
+    if (claude) *claude = false;
     if (!initialized || !valid_id(id, id ? AI_USAGE_ID_MAX_BYTES + 1 : 0) ||
         !refresh_token || refresh_capacity == 0 || !account_id || account_capacity == 0) return false;
     AiUsageLegacyExport *snapshot = nullptr;
@@ -492,11 +533,12 @@ bool ai_usage_component_copy_codex(const char *id,
     if (snapshot->count <= AI_USAGE_MAX_INSTANCES) {
         for (size_t index = 0; index < snapshot->count; ++index) {
             const AiUsageLegacyCredential &credential = snapshot->codex[index];
-            if (std::strcmp(credential.id, id) != 0) continue;
+            if (std::strcmp(credential.id, id) != 0 || (!claude && credential.claude)) continue;
             if (std::strlen(credential.refresh_token) >= refresh_capacity ||
                 std::strlen(credential.account_id) >= account_capacity) break;
             std::strcpy(refresh_token, credential.refresh_token);
             std::strcpy(account_id, credential.account_id);
+            if (claude) *claude = credential.claude;
             if (revision) *revision = credential.revision;
             if (language) *language = credential.language;
             if (refresh_issued_at_utc) *refresh_issued_at_utc = credential.refresh_issued_at_utc;
@@ -535,6 +577,10 @@ esp_err_t ai_usage_component_copy_ids(char (*ids)[AI_USAGE_ID_MAX_BYTES + 1],
     esp_err_t result = lock_manager_ai_export(snapshot, ignored_config_revision);
     if (result == ESP_OK) {
         count = snapshot->count;
+        if (!count && update_mutex && xSemaphoreTake(update_mutex, portMAX_DELAY) == pdTRUE) {
+            result = ensure_runtime_buffer_locked(*snapshot);
+            xSemaphoreGive(update_mutex);
+        }
         if (capacity < count) result = ESP_ERR_INVALID_SIZE;
         else for (size_t index = 0; index < count; ++index) {
             std::snprintf(ids[index], AI_USAGE_ID_MAX_BYTES + 1, "%s", snapshot->codex[index].id);
@@ -590,9 +636,10 @@ void ai_usage_component_publish(const char *id, uint32_t revision, const AiUsage
         for (size_t i = 0; i < snapshot->count; ++i) {
             const auto &credential = snapshot->codex[i];
             if (std::strcmp(credential.id, id) || credential.revision != revision) continue;
-            if (data) latest_data.publish(i, revision, *data, component::Source::Http,
+            const size_t slot = runtime_slot_locked(id);
+            if (data) latest_data.publish(slot, revision, *data, component::Source::Http,
                                           esp_timer_get_time(), DATA_TTL_US);
-            else latest_data.fail(i, revision, error);
+            else latest_data.fail(slot, revision, error);
             break;
         }
     }
@@ -619,8 +666,9 @@ esp_err_t ai_usage_component_copy_views(AiUsageView *views, size_t capacity, siz
             auto &view = views[i]; view = AiUsageView{};
             std::strcpy(view.id, snapshot->codex[i].id);
             view.language = snapshot->codex[i].language;
+            view.claude = snapshot->codex[i].claude;
             component::DataMeta meta{};
-            latest_data.copy(i, snapshot->codex[i].revision, view.data, meta);
+            latest_data.copy(runtime_slot_locked(view.id), snapshot->codex[i].revision, view.data, meta);
             view.has_data = meta.valid; view.stale = !meta.valid || meta.stale;
             std::snprintf(view.error, sizeof(view.error), "%s", meta.error);
         }

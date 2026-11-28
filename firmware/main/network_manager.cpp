@@ -115,7 +115,7 @@ void NetworkManager::start_ble() {
     // Component settings/layout are now read and committed through the shared
     // Wi-Fi HTTP config endpoint. BLE remains responsible for provisioning,
     // owner identity, IP/ticket setup, and device-state reads.
-    constexpr const char *capabilities[] = {"e6-4bpp", "e6-display", "image-wifi-upload", "presence-v1", "profile-v1", "gdey-gray4", "gray4-msb2", "mode-v1", "clock", "weather-v1", "w-f", "weather-r", "bambu9", "countdown-v1", "ai-v2", "almanac", "dash-v1", "ss-r5", "cfg-v1", "quote-v1", "agenda-v1", "ag-net-v1", "gmail-v1", "s5-v1"};
+    constexpr const char *capabilities[] = {"e6-4bpp", "e6-display", "image-wifi-upload", "presence-v1", "profile-v1", "gdey-gray4", "gray4-msb2", "mode-v1", "clock", "weather-v1", "w-f", "weather-r", "bambu9", "countdown-v1", "ai-v3", "almanac", "dash-v1", "ss-r5", "cfg-v1", "quote-v1", "agenda-v1", "ag-net-v1", "gmail-v1", "s5-v1"};
     static_assert(capability_response_budget(capabilities) <= 512,
                   "proto-ver exceeds the BLE attribute budget");
     constexpr size_t capability_count = sizeof(capabilities) / sizeof(capabilities[0]);

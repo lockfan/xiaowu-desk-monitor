@@ -84,7 +84,7 @@ export const DASHBOARD_FIRMWARE_COMPATIBILITY = Object.freeze([
     staticPresets:['clock','calendar','weather'], dynamicWidgets:[]},
   {from:'0.5.132', through:'0.5.237', gray4Snapshot:true,
     staticPresets:['clock','calendar','weather'], dynamicWidgets:['weather','clock','lunar_almanac','agenda_today','countdown_anniversary','calendar','bambu','ai_usage','gmail_unread','daily_quote']},
-  {from:'0.5.238', through:'0.5.350', gray4Snapshot:true,
+  {from:'0.5.238', through:'0.5.351', gray4Snapshot:true,
     staticPresets:['clock','calendar','weather'], dynamicWidgets:['weather','clock','lunar_almanac','agenda_today','countdown_anniversary','calendar','bambu','ai_usage','gmail_unread','daily_quote']},
 
 ]);
@@ -123,7 +123,7 @@ export function dashboardFirmwareCompatibility(version, capabilities, presetKind
       ? '固件 '+version+'：语录库存于 Flash，ESP 离线选句并回读快照；动态屏幕运行未接入，可从布局页发送当前静态预览'
       : '固件 '+version+'：不支持固件内语录存储和离线选句；屏幕显示未实现'
     : presetKind==='ai_usage'
-    ? (caps.has('ai-v2') ? `固件 ${version}：支持 GPT 与 Claude 临时授权预览；Claude 暂不保存，动态屏幕运行未接入` : caps.has('ai-gpt-v1') ? `固件 ${version}：支持 GPT 账号预览、保存和用量回读；动态屏幕运行未接入` : `固件 ${version}：尚不支持 GPT 账号配置`)
+    ? (caps.has('ai-v3') ? `固件 ${version}：支持 GPT 与 Claude 授权、保存和设备用量回读` : caps.has('ai-v2') ? `固件 ${version}：支持 GPT 与 Claude 临时授权预览；Claude 暂不保存，动态屏幕运行未接入` : caps.has('ai-gpt-v1') ? `固件 ${version}：支持 GPT 账号预览、保存和用量回读；动态屏幕运行未接入` : `固件 ${version}：尚不支持 GPT 账号配置`)
     : presetKind==='bambu'
     ? bambuConfig
       ? `固件 ${version}：支持最多 ${bambuMaxPrinters} 台打印机 LAN 配置；动态屏幕组件仍未接入`

@@ -58,6 +58,7 @@ struct PendingTransaction {
     bool oauth_succeeded = false;
     bool five_reset_known = false;
     bool seven_reset_known = false;
+    int token_http_status = 0;
     int usage_http_status = 0;
     OAuthMaterial *oauth = nullptr;
     uint32_t revision = 0;
@@ -350,6 +351,18 @@ esp_err_t exchange(const char *url, esp_http_client_method_t method, const char 
     return result;
 }
 
+esp_err_t exchange_claude_usage(ProviderWork &work, size_t &length, int &status, int64_t deadline_us) {
+    return exchange(CLAUDE_USAGE_URL, HTTP_METHOD_GET, work.authorization, nullptr, nullptr, nullptr,
+        work.response, sizeof(work.response), length, status, deadline_us);
+}
+
+esp_err_t exchange_claude_refresh(ProviderWork &work, size_t &length, int &status, int64_t deadline_us) {
+    if (!claude_usage_protocol::refresh_body(work.form, sizeof(work.form), CLAUDE_CLIENT_ID, work.refresh_token))
+        return ESP_ERR_INVALID_ARG;
+    return exchange(CLAUDE_TOKEN_URL, HTTP_METHOD_POST, nullptr, nullptr, "application/json", work.form,
+        work.response, sizeof(work.response), length, status, deadline_us);
+}
+
 esp_err_t exchange_codex(bool refresh, ProviderWork &work, size_t &length, int &status, int64_t deadline_us) {
     char url[provider_origin::max_origin_bytes + 40]{};
     size_t origin_length = 0;
@@ -394,6 +407,10 @@ network::JobResult run_claude_preview(const network::Job &job, const char *pendi
     if (result == ESP_OK && http_status == 200) {
         authorized_ok = parse_provider_tokens(work->response, length, work->token_response, 28800);
         if (!authorized_ok) result = ESP_ERR_INVALID_RESPONSE;
+        else if (!work->token_response.refresh_token[0] || std::strpbrk(work->token_response.refresh_token, "\"\\")) {
+            result = ESP_ERR_INVALID_RESPONSE;
+            failure = "CLAUDE_REFRESH_TOKEN_INVALID";
+        }
     } else if (result == ESP_OK) result = ESP_FAIL;
     ESP_LOGI(TAG, "Claude OAuth exchange: http_status=%d authorized=%u result=%s", http_status, authorized_ok, esp_err_to_name(result));
     mbedtls_platform_zeroize(work->response, sizeof(work->response));
@@ -406,12 +423,14 @@ network::JobResult run_claude_preview(const network::Job &job, const char *pendi
     }
     if (result == ESP_OK) {
         std::snprintf(work->authorization, sizeof(work->authorization), "Bearer %s", work->token_response.access_token);
-        result = exchange(CLAUDE_USAGE_URL, HTTP_METHOD_GET, work->authorization, nullptr, nullptr, nullptr,
-            work->response, sizeof(work->response), length, usage_status, job.deadlineUs);
+        result = exchange_claude_usage(*work, length, usage_status, job.deadlineUs);
         failure = usage_status == 429 ? "RATE_LIMITED" : usage_status == 401 || usage_status == 403 ? "AUTH_INVALID" : "CLAUDE_USAGE_FAILED";
         if (result == ESP_OK && usage_status != 200) result = ESP_FAIL;
         if (result == ESP_OK && !claude_usage_protocol::usage(work->response, preview, static_cast<int64_t>(std::time(nullptr)))) {
             result = ESP_ERR_INVALID_RESPONSE; failure = "CLAUDE_USAGE_INVALID";
+        }
+        if (result == ESP_OK && !preview.usage.has_five_hour && !preview.usage.has_seven_day) {
+            result = ESP_ERR_NOT_FOUND; failure = "CLAUDE_NO_QUOTA_WINDOWS";
         }
         ESP_LOGI(TAG, "Claude usage preview: http_status=%d result=%s five_hour=%u seven_day=%u", usage_status,
             esp_err_to_name(result), preview.usage.has_five_hour, preview.usage.has_seven_day);
@@ -421,9 +440,12 @@ network::JobResult run_claude_preview(const network::Job &job, const char *pendi
         PendingLock lock(portMAX_DELAY);
         if (pending && !std::strcmp(pending->pending_id, pending_id)) {
             pending->oauth_succeeded = authorized_ok;
+            pending->token_http_status = http_status;
             pending->usage_http_status = usage_status;
             if (result == ESP_OK && !pending->expired_while_running) {
                 pending->fetched_at_utc = static_cast<int64_t>(std::time(nullptr));
+                pending->refresh_issued_at_utc = current_refresh_issued_at_utc();
+                std::snprintf(pending->refresh_token, sizeof(pending->refresh_token), "%s", work->token_response.refresh_token);
                 pending->has_five_hour = preview.usage.has_five_hour;
                 pending->has_seven_day = preview.usage.has_seven_day;
                 pending->five_hour_used = preview.usage.five_hour_used;
@@ -435,7 +457,6 @@ network::JobResult run_claude_preview(const network::Job &job, const char *pendi
             } else std::snprintf(pending->error, sizeof(pending->error), "%s", failure);
         }
     }
-    // Smoke testing deliberately does not persist Claude credentials or create a background service.
     mbedtls_platform_zeroize(work, sizeof(*work)); heap_caps_free(work);
     return result == ESP_OK ? network::JobResult{} : network::JobResult{failure, false};
 }
@@ -662,9 +683,10 @@ network::JobResult run_periodic_usage(const network::Job &job, const char *prere
     if (!work) return {"no-memory", false};
     uint32_t current_revision = 0;
     int64_t refresh_issued_at_utc = 0;
+    bool claude = false;
     const bool copied = ai_usage_component_copy_codex(payload.instance_id,
         work->refresh_token, sizeof(work->refresh_token), work->account_id, sizeof(work->account_id),
-        &current_revision, nullptr, &refresh_issued_at_utc);
+        &current_revision, nullptr, &refresh_issued_at_utc, &claude);
     if (!copied || current_revision != payload.revision) {
         mbedtls_platform_zeroize(work, sizeof(*work)); heap_caps_free(work);
         mbedtls_platform_zeroize(&payload, sizeof(payload));
@@ -688,7 +710,7 @@ network::JobResult run_periodic_usage(const network::Job &job, const char *prere
                 now_utc < refresh_issued_at_utc ||
                 now_utc - refresh_issued_at_utc >= TOKEN_PROACTIVE_REFRESH_US / 1000000LL;
             need_refresh = !work->token_response.access_token[0] || access_expires_us <= now + ACCESS_TOKEN_EXPIRY_MARGIN_US ||
-                refresh_token_due || last_refresh_us == 0 || now - last_refresh_us >= TOKEN_PROACTIVE_REFRESH_US;
+                (!claude && (refresh_token_due || last_refresh_us == 0 || now - last_refresh_us >= TOKEN_PROACTIVE_REFRESH_US));
         }
         xSemaphoreGive(periodic_mutex);
     }
@@ -700,20 +722,29 @@ network::JobResult run_periodic_usage(const network::Job &job, const char *prere
     esp_err_t result = left_ms ? tls.acquire(left_ms) : ESP_ERR_TIMEOUT;
     const char *failure = result == ESP_OK ? "provider-request-failed" : "tls-admission";
     UsagePreview preview{};
+    bool five_reset_known = true, seven_reset_known = true;
+    const char *stage = "tls";
+    int last_http_status = 0;
     for (unsigned attempt = 0; result == ESP_OK && attempt < 2; ++attempt) {
         size_t response_length = 0;
         int http_status = 0;
         if (need_refresh) {
-            char *encoded = static_cast<char *>(heap_caps_malloc(1537, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
-            if (!encoded) { result = ESP_ERR_NO_MEM; failure = "no-memory"; break; }
-            if (!url_encode(work->refresh_token, encoded, 1537)) result = ESP_ERR_INVALID_SIZE;
-            if (result == ESP_OK) {
-                const int n = std::snprintf(work->form, sizeof(work->form),
-                    "refresh_token=%s", encoded);
-                if (n <= 0 || static_cast<size_t>(n) >= sizeof(work->form)) result = ESP_ERR_INVALID_SIZE;
+            stage = "token";
+            if (claude) {
+                result = exchange_claude_refresh(*work, response_length, http_status, job.deadlineUs);
+            } else {
+                char *encoded = static_cast<char *>(heap_caps_malloc(1537, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+                if (!encoded) { result = ESP_ERR_NO_MEM; failure = "no-memory"; break; }
+                if (!url_encode(work->refresh_token, encoded, 1537)) result = ESP_ERR_INVALID_SIZE;
+                if (result == ESP_OK) {
+                    const int n = std::snprintf(work->form, sizeof(work->form),
+                        "refresh_token=%s", encoded);
+                    if (n <= 0 || static_cast<size_t>(n) >= sizeof(work->form)) result = ESP_ERR_INVALID_SIZE;
+                }
+                mbedtls_platform_zeroize(encoded, 1537); heap_caps_free(encoded);
+                if (result == ESP_OK) result = exchange_codex(true, *work, response_length, http_status, job.deadlineUs);
             }
-            mbedtls_platform_zeroize(encoded, 1537); heap_caps_free(encoded);
-            if (result == ESP_OK) result = exchange_codex(true, *work, response_length, http_status, job.deadlineUs);
+            last_http_status = http_status;
             mbedtls_platform_zeroize(work->form, sizeof(work->form));
             if (result == ESP_OK && http_status != 200) {
                 failure = http_status == 429 ? "rate-limited" :
@@ -721,10 +752,11 @@ network::JobResult run_periodic_usage(const network::Job &job, const char *prere
                 result = ESP_FAIL;
             }
             mbedtls_platform_zeroize(&work->token_response, sizeof(work->token_response));
-            if (result == ESP_OK && !parse_token_response(work->response, response_length, work->token_response)) {
+            if (result == ESP_OK && !(claude ? parse_provider_tokens(work->response, response_length, work->token_response, 28800) :
+                parse_token_response(work->response, response_length, work->token_response))) {
                 result = ESP_ERR_INVALID_RESPONSE; failure = "token-response-invalid";
             }
-            if (result == ESP_OK && !work->token_response.refresh_token[0]) {
+            if (result == ESP_OK && !claude && !work->token_response.refresh_token[0]) {
                 result = ESP_ERR_INVALID_RESPONSE; failure = "token-response-missing-refresh-token";
             }
             if (result == ESP_OK && work->token_response.refresh_token[0]) {
@@ -760,7 +792,10 @@ network::JobResult run_periodic_usage(const network::Job &job, const char *prere
         }
 
         std::snprintf(work->authorization, sizeof(work->authorization), "Bearer %s", work->token_response.access_token);
-        result = exchange_codex(false, *work, response_length, http_status, job.deadlineUs);
+        stage = "usage";
+        result = claude ? exchange_claude_usage(*work, response_length, http_status, job.deadlineUs) :
+            exchange_codex(false, *work, response_length, http_status, job.deadlineUs);
+        last_http_status = http_status;
         if (result == ESP_OK && http_status == 401 && !need_refresh) {
             need_refresh = true;
             mbedtls_platform_zeroize(work->token_response.access_token, sizeof(work->token_response.access_token));
@@ -771,7 +806,18 @@ network::JobResult run_periodic_usage(const network::Job &job, const char *prere
                 http_status == 401 || http_status == 403 ? "reauthorize" : "usage-http-error";
             result = ESP_FAIL;
         }
-        if (result == ESP_OK && !read_usage_preview(work->response, preview)) {
+        if (result == ESP_OK && claude) {
+            claude_usage_protocol::Preview parsed{};
+            if (!claude_usage_protocol::usage(work->response, parsed, static_cast<int64_t>(std::time(nullptr)))) {
+                result = ESP_ERR_INVALID_RESPONSE; failure = "usage-response-invalid";
+            } else if (!parsed.usage.has_five_hour && !parsed.usage.has_seven_day) {
+                result = ESP_ERR_NOT_FOUND; failure = "no-quota-windows";
+            } else {
+                preview = parsed.usage;
+                five_reset_known = parsed.five_reset_known;
+                seven_reset_known = parsed.seven_reset_known;
+            }
+        } else if (result == ESP_OK && !read_usage_preview(work->response, preview)) {
             result = ESP_ERR_INVALID_RESPONSE; failure = "usage-response-invalid";
         }
         break;
@@ -780,13 +826,16 @@ network::JobResult run_periodic_usage(const network::Job &job, const char *prere
 
     if (result == ESP_OK) {
         const int64_t fetched = static_cast<int64_t>(std::time(nullptr));
-        const AiUsageData data{fetched, fetched + preview.five_hour_reset_seconds,
-            fetched + preview.seven_day_reset_seconds, preview.five_hour_used, preview.seven_day_used,
+        const AiUsageData data{fetched, five_reset_known ? fetched + preview.five_hour_reset_seconds : 0,
+            seven_reset_known ? fetched + preview.seven_day_reset_seconds : 0, preview.five_hour_used, preview.seven_day_used,
             preview.has_five_hour, preview.has_seven_day};
         ai_usage_component_publish(payload.instance_id, active_revision, &data, nullptr);
     } else {
-        ai_usage_component_publish(payload.instance_id, active_revision, nullptr,
-            result == ESP_ERR_NO_MEM ? "no-memory" : result == ESP_ERR_TIMEOUT ? "provider-timeout" : failure);
+        const char *reason = result == ESP_ERR_NO_MEM ? "no-memory" : result == ESP_ERR_TIMEOUT ? "provider-timeout" : failure;
+        char diagnostic[48]{};
+        if (claude) std::snprintf(diagnostic, sizeof(diagnostic), "%s:%d:%s", stage, last_http_status,
+            std::strcmp(reason, "provider-request-failed") == 0 ? esp_err_to_name(result) : reason);
+        ai_usage_component_publish(payload.instance_id, active_revision, nullptr, claude ? diagnostic : reason);
     }
     mbedtls_platform_zeroize(work, sizeof(*work)); heap_caps_free(work);
     mbedtls_platform_zeroize(&preview, sizeof(preview));
@@ -795,7 +844,7 @@ network::JobResult run_periodic_usage(const network::Job &job, const char *prere
 }
 
 void complete_periodic_usage(const network::Job &job, network::JobTerminal terminal,
-                             const network::JobResult &, void *) {
+                             const network::JobResult &result, void *) {
     if (job.payloadLength != sizeof(PeriodicJobPayload) || !periodic_mutex ||
         xSemaphoreTake(periodic_mutex, portMAX_DELAY) != pdTRUE) return;
     PeriodicJobPayload payload{};
@@ -815,8 +864,12 @@ void complete_periodic_usage(const network::Job &job, network::JobTerminal termi
             std::min<uint32_t>(60U * 60U * 1000U, 60000U << std::min<unsigned>(slot->failures, 5));
         slot->next_due_us = esp_timer_get_time() + static_cast<int64_t>(delay) * 1000;
     }
-    mbedtls_platform_zeroize(&payload, sizeof(payload));
     xSemaphoreGive(periodic_mutex);
+    if (terminal == network::JobTerminal::Failed &&
+        (!std::strcmp(result.error, "wifi-disconnected") || !std::strcmp(result.error, "time-not-synced") ||
+         !std::strcmp(result.error, "job-deadline-exceeded") || !std::strcmp(result.error, "no-memory")))
+        ai_usage_component_publish(payload.instance_id, payload.revision, nullptr, result.error);
+    mbedtls_platform_zeroize(&payload, sizeof(payload));
     if (ai_usage_component_count() == 0) component_runtime_notify(COMPONENT_EVENT_CONFIG_CHANGED);
 }
 
@@ -909,10 +962,12 @@ uint32_t ai_usage_runtime_job(void *, uint32_t) {
         job.payloadLength = sizeof(payload);
         std::memcpy(job.payload, &payload, sizeof(payload));
         const esp_err_t submitted = network::submit(job);
-        if (submitted != ESP_OK)
-            ESP_LOGW(TAG, "Codex poll enqueue failed: instance=%s error=%s", ids[index], esp_err_to_name(submitted));
-        else
-            ESP_LOGI(TAG, "Codex poll queued: instance=%s job=%lu", ids[index], static_cast<unsigned long>(id));
+        if (submitted != ESP_OK) {
+            ESP_LOGW(TAG, "AI poll enqueue failed: instance=%s error=%s", ids[index], esp_err_to_name(submitted));
+            ai_usage_component_publish(ids[index], revisions[index], nullptr, "scheduler-enqueue-failed");
+        } else {
+            ESP_LOGI(TAG, "AI poll queued: instance=%s job=%lu", ids[index], static_cast<unsigned long>(id));
+        }
         mbedtls_platform_zeroize(&payload, sizeof(payload));
         if (xSemaphoreTake(periodic_mutex, portMAX_DELAY) == pdTRUE) {
             PeriodicAccount *current = find_periodic_locked(ids[index], revisions[index]);
@@ -1290,8 +1345,8 @@ esp_err_t pending_status_handler(httpd_req_t *request) {
             pending->pending_id, pending->oauth_succeeded ? "true" : "false", pending->usage_http_status,
             static_cast<long long>(pending->fetched_at_utc), five, seven);
     } else if (pending->status == PendingStatus::Failed) {
-        std::snprintf(response, sizeof(response), "{\"ok\":false,\"pending_id\":\"%s\",\"status\":\"failed\",\"oauth_succeeded\":%s,\"usage_http_status\":%d,\"plan\":null,\"error\":\"%s\"}",
-            pending->pending_id, pending->oauth_succeeded ? "true" : "false", pending->usage_http_status, pending->error[0] ? pending->error : "preview-failed");
+        std::snprintf(response, sizeof(response), "{\"ok\":false,\"pending_id\":\"%s\",\"status\":\"failed\",\"oauth_succeeded\":%s,\"usage_http_status\":%d,\"token_http_status\":%d,\"plan\":null,\"error\":\"%s\"}",
+            pending->pending_id, pending->oauth_succeeded ? "true" : "false", pending->usage_http_status, pending->token_http_status, pending->error[0] ? pending->error : "preview-failed");
     } else {
         std::snprintf(response, sizeof(response), "{\"ok\":true,\"pending_id\":\"%s\",\"status\":\"%s\"}",
             pending->pending_id, pending_status_text(pending->status));
@@ -1400,21 +1455,22 @@ esp_err_t claim_pending(const char *pending_id, const char *owner_ticket,
     expire_pending_locked(esp_timer_get_time());
     if (!pending || pending->status != PendingStatus::Ready ||
         std::strcmp(pending->pending_id, pending_id) != 0 || pending->saved_instance ||
-        pending->claude || (!pending->has_five_hour && !pending->has_seven_day))
+        (!pending->has_five_hour && !pending->has_seven_day))
         return ESP_ERR_INVALID_STATE;
     if (!same_ticket(pending->owner_ticket, owner_ticket)) return ESP_ERR_INVALID_STATE;
     if (!valid_instance_id(pending->instance_id) || !pending->refresh_token[0] ||
-        !pending->account_id[0]) return ESP_ERR_INVALID_STATE;
+        (!pending->claude && !pending->account_id[0])) return ESP_ERR_INVALID_STATE;
 
     std::memcpy(out.pending_id, pending->pending_id, sizeof(out.pending_id));
     std::strncpy(out.instance_id, pending->instance_id, sizeof(out.instance_id) - 1);
     std::strncpy(out.refresh_token, pending->refresh_token, sizeof(out.refresh_token) - 1);
     std::strncpy(out.account_id, pending->account_id, sizeof(out.account_id) - 1);
     out.language = pending->language;
+    out.claude = pending->claude;
     out.refresh_issued_at_utc = pending->refresh_issued_at_utc;
     out.data = {pending->fetched_at_utc,
-        pending->fetched_at_utc + pending->five_hour_reset_seconds,
-        pending->fetched_at_utc + pending->seven_day_reset_seconds,
+        !pending->claude || pending->five_reset_known ? pending->fetched_at_utc + pending->five_hour_reset_seconds : 0,
+        !pending->claude || pending->seven_reset_known ? pending->fetched_at_utc + pending->seven_day_reset_seconds : 0,
         pending->five_hour_used, pending->seven_day_used,
         pending->has_five_hour, pending->has_seven_day};
     pending->status = PendingStatus::Committing;

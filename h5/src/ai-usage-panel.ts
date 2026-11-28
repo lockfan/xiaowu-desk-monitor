@@ -66,7 +66,7 @@ export function aiUsageSettingsMarkup(widget:Widget,visualOnly=false){
  </ol></div>
  <label><span data-ai-copy="input">auth.json</span><textarea id="ai-auth-json" rows="5" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="粘贴完整 JSON / Paste the complete JSON"></textarea></label>
  <div class="actions"><button type="button" id="ai-validate" data-ai-copy="validate"></button><button type="button" id="ai-refresh" class="secondary" ${saved?'':'disabled'} data-ai-copy="refresh"></button><button type="button" id="ai-token-test" class="secondary" ${saved?'':'disabled'} data-ai-copy="tokenTest"></button><button type="button" id="ai-cancel" class="secondary" hidden data-ai-copy="cancel"></button></div><p id="ai-account-status" class="ai-usage-save-result" data-state="info" role="status" aria-live="polite"></p><p data-ai-claude class="hint" data-ai-copy="claudeSaveAvailability" hidden></p></div>
- <h2 data-ai-copy="preview"></h2><div class="component-ai-usage-preview" role="img" aria-label="AI usage 1×2">${aiUsageWidgetSvg({provider:widget.aiProvider,sample:visualOnly,language:widget.language??currentGlobalLanguage(),snapshot:saved})}</div><p data-ai-copy="screen"></p></div>`;
+ <h2 data-ai-copy="preview"></h2><div class="component-ai-usage-preview" role="img" aria-label="AI usage 1×2">${aiUsageWidgetSvg({provider:widget.aiProvider,sample:visualOnly,language:widget.language??currentGlobalLanguage(),snapshot:saved})}</div><p id="ai-device-diagnostics" class="hint" role="status" hidden></p><p data-ai-copy="screen"></p></div>`;
 }
 
 export function bindAIUsageSettings(container:HTMLElement,widget:Widget,visualOnly=false){
@@ -75,6 +75,9 @@ export function bindAIUsageSettings(container:HTMLElement,widget:Widget,visualOn
  let authorizationUrl:string|undefined;
  let expiryTimer:ReturnType<typeof setTimeout>|undefined;
  let preview:AiUsageSnapshot|undefined=getAiUsageSnapshot(widget.id);
+ if(preview?.provider!==widget.aiProvider)preview=undefined;
+ let claudeSaveSupported=false;
+ let previewDiagnostic='';
  let configured=!!preview;
  const language=container.querySelector<HTMLSelectElement>('#ai-usage-language')!;
  const input=container.querySelector<HTMLTextAreaElement>('#ai-auth-json')!;
@@ -90,7 +93,22 @@ export function bindAIUsageSettings(container:HTMLElement,widget:Widget,visualOn
  const oauthLink=container.querySelector<HTMLButtonElement>('#ai-oauth-link')!;
  const text=(zh:string,en:string)=>english()?en:zh;
  const setStatus=(message:string,state='info')=>{status.textContent=message;status.dataset.state=state;};
- const draw=()=>{const target=container.querySelector<HTMLElement>('.component-ai-usage-preview');if(target&&!target.contains(document.activeElement))target.innerHTML=aiUsageWidgetSvg({provider:widget.aiProvider,language:widget.language??currentGlobalLanguage(),sample:visualOnly,snapshot:preview});};
+ const diagnostic=container.querySelector<HTMLElement>('#ai-device-diagnostics')!;
+ const drawDiagnostic=()=>{
+  const savedError=preview?.lastError;
+  const code=previewDiagnostic|| (savedError&&/^[A-Za-z0-9_:-]{1,48}$/.test(savedError)?savedError:'');
+  const message=code ? 'ESP · Claude Code · '+code : '';
+  const hidden=visualOnly||!claude()||!message;
+  if(diagnostic.hidden!==hidden)diagnostic.hidden=hidden;
+  if(diagnostic.textContent!==message)diagnostic.textContent=message;
+ };
+ const showPreviewError=(error:unknown)=>{
+  if(!claude()||previewDiagnostic)return;
+  const code=error instanceof Error?error.message:'';
+  previewDiagnostic=/^[A-Z0-9_-]{1,48}$/i.test(code)?code:'AI_PREVIEW_FAILED';
+  drawDiagnostic();
+ };
+ const draw=()=>{drawDiagnostic();const target=container.querySelector<HTMLElement>('.component-ai-usage-preview');if(target&&!target.contains(document.activeElement))target.innerHTML=aiUsageWidgetSvg({provider:widget.aiProvider,language:widget.language??currentGlobalLanguage(),sample:visualOnly,snapshot:preview});};
  const labels=()=>{
   const copy:Record<string,string>={boundary:visualOnly?text('此页仅预览版式；请从仪表盘添加 AI 使用量来配置账号。','Layout preview only. Add AI Usage from the dashboard to configure an account.'):text('凭证只提交给设备一次。预览成功后，点击下方“保存设置”才持久保存；每个实例独立。','Credentials are sent to the device once. After preview, Save settings persists this independent account.'),validate:text('验证并预览','Validate and preview'),refresh:text('刷新用量','Refresh usage'),tokenTest:text('测试 Token 刷新','Test Token Refresh'),cancel:text('丢弃预览','Discard preview'),preview:text('屏幕效果预览','Screen preview'),screen:text('固定 1×2；保留安全留白。保存与回读不会刷新实体屏幕。','Fixed 1×2 with safe margins. Saving and reading do not refresh the screen.')};
   container.querySelectorAll<HTMLElement>('[data-ai-copy]').forEach(node=>node.textContent=copy[node.dataset.aiCopy!]??'');draw();
@@ -113,7 +131,7 @@ export function bindAIUsageSettings(container:HTMLElement,widget:Widget,visualOn
    claudeCallbackHelp:text('如果跳转后提示“无法访问此网站”或“连接被拒绝”，仍可复制地址栏，这是正常情况。不要只复制固定的 localhost 地址，也不要复制本页示例。','If the redirected page says it cannot be reached or the connection was refused, you can still copy its address. This is expected. Do not copy just the fixed localhost address or this example.'),
    claudeStep4:text('粘贴地址并获取用量','Paste the URL and retrieve usage'),
    claudeStep4Body:text('回到此页，将完整地址粘贴到下方，点击“验证并获取用量”。成功后，下方预览会显示账号的剩余额度；授权过期时请重新开始。','Return here, paste the full URL below, and select Verify and retrieve usage. The preview will show your remaining quota when available. Start again if authorization expires.'),
-   claudeSaveAvailability:text('当前可完成授权并预览用量，账号保存尚未开放。','Authorization and usage preview are available. Saving a Claude account is not available yet.'),
+   claudeSaveAvailability:text('取数异常时，错误会显示在用量预览下方。','Device errors appear below the usage preview.'),
   };
   for(const [key,value] of Object.entries(claudeCopy))put(key,value);
   if(claude()){put('boundary',text('连接 Claude，查看 5 小时和每周剩余额度。请按下方步骤完成授权。','Connect Claude to view your remaining five-hour and weekly quota. Follow the steps below.'));put('cancel',text('取消授权','Cancel authorization'));}
@@ -121,19 +139,20 @@ export function bindAIUsageSettings(container:HTMLElement,widget:Widget,visualOn
   const guide=container.querySelector<HTMLElement>('.ai-usage-auth-guide');if(guide)guide.hidden=claude();
   if(claude())put('validate',text('验证并获取用量','Verify and retrieve usage'));
  };
- const controls=()=>{if(disposed)return;const locked=working||!!pending;input.disabled=working||!!pending&&!awaitingCallback||claude()&&!awaitingCallback;language.disabled=locked;validate.disabled=working||!!pending&&!awaitingCallback||claude()&&!awaitingCallback||visualOnly;refresh.hidden=claude();tokenTest.hidden=claude();refresh.disabled=locked||!configured||visualOnly;tokenTest.disabled=locked||!configured||visualOnly;oauthStart.disabled=locked||visualOnly;oauthLink.disabled=working||!awaitingCallback;oauthStart.textContent=pending?text('授权链接已生成','Authorization link ready'):working?text('正在生成…','Generating…'):text('生成授权链接','Generate authorization link');const linkHint=container.querySelector<HTMLElement>('#ai-oauth-link-hint');if(linkHint)linkHint.hidden=!oauthLink.hidden;cancel.hidden=!pending;cancel.disabled=cancelRequested;if(saveButton)saveButton.disabled=working||claude()&&!visualOnly;container.querySelectorAll<HTMLButtonElement>('[data-ai-provider]').forEach(node=>node.disabled=locked);};
+ const controls=()=>{if(disposed)return;const locked=working||!!pending;input.disabled=working||!!pending&&!awaitingCallback||claude()&&!awaitingCallback;language.disabled=locked;validate.disabled=working||!!pending&&!awaitingCallback||claude()&&!awaitingCallback||visualOnly;refresh.hidden=claude();tokenTest.hidden=claude();refresh.disabled=locked||!configured||visualOnly;tokenTest.disabled=locked||!configured||visualOnly;oauthStart.disabled=locked||visualOnly;oauthLink.disabled=working||!awaitingCallback;oauthStart.textContent=pending?text('授权链接已生成','Authorization link ready'):working?text('正在生成…','Generating…'):text('生成授权链接','Generate authorization link');const linkHint=container.querySelector<HTMLElement>('#ai-oauth-link-hint');if(linkHint)linkHint.hidden=!oauthLink.hidden;cancel.hidden=!pending;cancel.disabled=cancelRequested;if(saveButton)saveButton.disabled=working||claude()&&!visualOnly&&!configured&&!(claudeSaveSupported&&ready&&pending);container.querySelectorAll<HTMLButtonElement>('[data-ai-provider]').forEach(node=>node.disabled=locked);};
  const release=()=>{session?.release();session=undefined;};
  const discard=async()=>{clearTimeout(expiryTimer);const current=session,id=pending;pending=undefined;ready=false;awaitingCallback=false;oauthLink.hidden=true;authorizationUrl=undefined;try{if(current&&id)await request(current,'cancel',widget,id);}finally{release();}};
  oauthLink.onclick=()=>{if(authorizationUrl&&awaitingCallback&&!working)window.open(authorizationUrl,'_blank','noopener,noreferrer');};
- const onSnapshot=()=>{if(disposed||working||pending)return;const saved=getAiUsageSnapshot(widget.id);if(saved&&saved.provider===widget.aiProvider){configured=true;preview=saved;refresh.disabled=false;draw();}};
+ const onSnapshot=()=>{if(disposed||working||pending)return;const saved=getAiUsageSnapshot(widget.id);if(saved&&saved.provider===widget.aiProvider){configured=true;preview=saved;if(!claude())refresh.disabled=false;draw();}};
  document.addEventListener('msp:component-snapshot-updated',onSnapshot);
  language.onchange=()=>{if(language.value==='default')delete widget.language;else widget.language=language.value==='en'?'en':'zh';labels();};
- container.querySelectorAll<HTMLButtonElement>('[data-ai-provider]').forEach(button=>button.onclick=()=>{widget.aiProvider=button.dataset.aiProvider==='codex'?'codex':'claude';input.value='';const saved=getAiUsageSnapshot(widget.id);preview=saved?.provider===widget.aiProvider?saved:undefined;configured=!!preview;container.querySelectorAll<HTMLButtonElement>('[data-ai-provider]').forEach(node=>node.setAttribute('aria-pressed',String(node.dataset.aiProvider===widget.aiProvider)));labels();controls();setStatus(claude()?text('请按上方步骤开始授权。','Follow the steps above to start authorization.'):text('请导入账号或刷新已有用量。','Import an account or refresh saved usage.'));});
+ container.querySelectorAll<HTMLButtonElement>('[data-ai-provider]').forEach(button=>button.onclick=()=>{widget.aiProvider=button.dataset.aiProvider==='codex'?'codex':'claude';input.value='';previewDiagnostic='';const saved=getAiUsageSnapshot(widget.id);preview=saved?.provider===widget.aiProvider?saved:undefined;configured=!!preview;container.querySelectorAll<HTMLButtonElement>('[data-ai-provider]').forEach(node=>node.setAttribute('aria-pressed',String(node.dataset.aiProvider===widget.aiProvider)));labels();controls();setStatus(claude()?text('请按上方步骤开始授权。','Follow the steps above to start authorization.'):text('请导入账号或刷新已有用量。','Import an account or refresh saved usage.'));});
  oauthStart.onclick=async()=>{
   if(working||pending||visualOnly)return;
-  working=true;controls();
+  working=true;previewDiagnostic='';drawDiagnostic();controls();
   try{
    session=await createAiUsageSession(true);if(disposed){release();return;}if(!session.supportsClaude)throw Error('AI_FIRMWARE_UNSUPPORTED');
+   claudeSaveSupported=session.supportsClaudeSave;
    const result=await request(session,'oauth-start',widget);
    if(typeof result.pending_id!=='string'||!/^[a-f0-9]{32}$/.test(result.pending_id))throw Error('AI_RESPONSE_INVALID');
    pending=result.pending_id;pendingSaved=false;awaitingCallback=true;
@@ -143,7 +162,7 @@ export function bindAIUsageSettings(container:HTMLElement,widget:Widget,visualOn
    authorizationUrl=url.href;oauthLink.hidden=false;
    setStatus(text('授权链接已生成。请打开 Claude 授权页，登录并同意授权，再复制完整回调地址。','Your authorization link is ready. Open it, sign in and approve access, then copy the full callback URL.'));
    expiryTimer=setTimeout(()=>{if(!working)void discard().catch(()=>{}).finally(()=>{if(!disposed){setStatus(text('授权已过期，请重新开始。','Authorization expired. Start again.'));controls();}});},590000);
-  }catch(error){setStatus(errorText(error,english()));try{await discard();}catch{}}
+  }catch(error){if(!disposed){setStatus(errorText(error,english()));showPreviewError(error);}try{await discard();}catch{}}
   finally{working=false;controls();}
  };
  const run=async(saved:boolean,tokenTestOnly=false)=>{
@@ -173,25 +192,31 @@ export function bindAIUsageSettings(container:HTMLElement,widget:Widget,visualOn
     if(result.status==='ready'){
      const value=result.preview;
      preview=parseAiUsageItem({id:widget.id,provider:claude()?'claude':'codex',language:0,hasData:!!(value?.five_hour||value?.seven_day),stale:false,lastError:'',fetchedAtUtc:value?.fetchedAtUtc,five_hour:value?.five_hour,seven_day:value?.seven_day});
-     ready=true;draw();status.textContent=claude()?(preview?.hasData?text('Claude 授权与用量请求成功（HTTP 200）。套餐：未知。账号尚未保存。','Claude authorization and usage succeeded (HTTP 200). Plan: unknown. The account has not been saved.'):text('Claude 授权成功，用量接口 HTTP 200，但未提供额度窗口；不能据此判断无限额度。套餐：未知。','Claude authorization succeeded; usage HTTP 200 reported no quota windows. This does not mean unlimited usage. Plan: unknown.')):saved?text('设备快照已更新。','Device snapshot updated.'):text('预览成功。点击“保存设置”将账号保存到设备。','Preview ready. Save settings to keep this account on the device.');break;
+     ready=true;previewDiagnostic='';draw();status.textContent=claude()&&claudeSaveSupported?text('预览成功。保存设置后，ESP 将定时获取 Claude 用量。','Preview ready. Save settings to let the ESP fetch Claude usage periodically.'):claude()?(preview?.hasData?text('Claude 授权与用量请求成功（HTTP 200）。套餐：未知。账号尚未保存。','Claude authorization and usage succeeded (HTTP 200). Plan: unknown. The account has not been saved.'):text('Claude 授权成功，用量接口 HTTP 200，但未提供额度窗口；不能据此判断无限额度。套餐：未知。','Claude authorization succeeded; usage HTTP 200 reported no quota windows. This does not mean unlimited usage. Plan: unknown.')):saved?text('设备快照已更新。','Device snapshot updated.'):text('预览成功。点击“保存设置”将账号保存到设备。','Preview ready. Save settings to keep this account on the device.');break;
     }
     if(result.status==='failed'){
-     if(claude()&&result.oauth_succeeded===true)throw Error(`CLAUDE_AUTH_OK_USAGE_${Number(result.usage_http_status)||0}`);
+     if(claude()){
+      const reason=typeof result.error==='string'&&/^[A-Z0-9_-]{1,48}$/i.test(result.error)?result.error:'AI_PREVIEW_FAILED';
+      const tokenStatus=Number(result.token_http_status)||0,usageStatus=Number(result.usage_http_status)||0;
+      previewDiagnostic=`${reason} · OAuth HTTP ${tokenStatus||'–'} · Usage HTTP ${usageStatus||'–'}`;
+      drawDiagnostic();
+      if(result.oauth_succeeded===true&&usageStatus&&usageStatus!==200)throw Error(`CLAUDE_AUTH_OK_USAGE_${usageStatus}`);
+     }
      throw Error(result.error??'AI_PREVIEW_FAILED');
     }
    }
-  }catch(error){if(!disposed)status.textContent=errorText(error,english());try{await discard();}catch{};}
+  }catch(error){if(!disposed){status.textContent=errorText(error,english());showPreviewError(error);}try{await discard();}catch{};}
   finally{if(disposed||cancelRequested){try{await discard();}catch{}if(!disposed){preview=getAiUsageSnapshot(widget.id);draw();status.textContent=text('预览已取消；设备会在请求停止后释放资源。','Preview cancelled. The device releases resources after the request stops.');}}working=false;controls();}
  };
  validate.onclick=()=>{void run(false);};refresh.onclick=()=>{void run(true);};tokenTest.onclick=()=>{void run(true,true);};
  cancel.onclick=async()=>{if(working){cancelRequested=true;cancel.disabled=true;status.textContent=text('正在取消…','Cancelling…');return;}working=true;cancelRequested=true;controls();try{await discard();preview=getAiUsageSnapshot(widget.id);draw();status.textContent=text('预览已丢弃。','Preview discarded.');}catch(error){status.textContent=errorText(error,english());}finally{working=false;cancelRequested=false;controls();}};
- labels();controls();status.textContent=claude()?text('请按上方步骤开始授权。','Follow the steps above to start authorization.'):preview?text('此实例已在设备保存；无需重复导入。','This instance is saved on the device. No import needed.'):text('此实例尚未保存账号。','No account saved for this instance.');
+ labels();controls();status.textContent=claude()&&!preview?text('请按上方步骤开始授权。','Follow the steps above to start authorization.'):preview?text('此实例已在设备保存；无需重复导入。','This instance is saved on the device. No import needed.'):text('此实例尚未保存账号。','No account saved for this instance.');
  return {
   stagedCredentialHandle(){
-   if(visualOnly||widget.aiProvider!=='codex'||working||!ready||!pending||pendingSaved)return '';
+   if(visualOnly||(claude()&&!claudeSaveSupported)||working||!ready||!pending||pendingSaved)return '';
    return pending;
   },
-  async discardAfterGenericSave(){clearTimeout(expiryTimer);pending=undefined;pendingSaved=false;ready=false;awaitingCallback=false;authorizationUrl=undefined;release();input.value='';},
+  async discardAfterGenericSave(){clearTimeout(expiryTimer);pending=undefined;pendingSaved=false;ready=false;awaitingCallback=false;authorizationUrl=undefined;previewDiagnostic='';release();input.value='';},
   dispose(){disposed=true;document.removeEventListener('msp:component-snapshot-updated',onSnapshot);input.value='';if(!working)void discard().catch(()=>{});},
  };
 }

@@ -299,7 +299,7 @@ bool draw_ai(dashboard_canvas::Canvas &canvas,
     if (!noto13 || !title_font || !clfn16 || !noto17b || component.pixels.w < 160 || component.pixels.h < 116)
         return false;
     const bool english = view.language == Language::English;
-    const char *title = "ChatGPT Codex";
+    const char *title = view.claude ? "Claude Code" : "ChatGPT Codex";
     const char *tag = english ? "AI USAGE" : "AI 使用量";
     if (!dashboard_canvas::draw_text(canvas, component, AI_TITLE, REV_AI,
             *noto17b, nullptr, title, 27, 30, true)) return false;

@@ -25,6 +25,7 @@ struct AiUsageView {
     AiUsageLanguage language = AiUsageLanguage::Default;
     bool has_data = false;
     bool stale = true;
+    bool claude = false;
     char error[48]{};
     AiUsageData data{};
 };
@@ -37,7 +38,8 @@ struct AiUsageLegacyCredential {
     AiUsageLanguage language = AiUsageLanguage::Default;
     int64_t refresh_issued_at_utc = 0;
     uint32_t revision = 0;
-    uint8_t reserved[3]{};
+    bool claude = false;
+    uint8_t reserved[2]{};
 };
 constexpr uint32_t AI_USAGE_LEGACY_EXPORT_UNSUPPORTED_CLAUDE = 1U << 0;
 struct AiUsageLegacyExport {
@@ -59,11 +61,12 @@ esp_err_t ai_usage_component_store_codex(const char *id,
                                          AiUsageLanguage language, int64_t refresh_issued_at_utc,
                                          const AiUsageData *data = nullptr);
 esp_err_t ai_usage_component_remove(const char *id);
+// Legacy callers accept only Codex. The shared worker requests the provider explicitly.
 bool ai_usage_component_copy_codex(const char *id,
                                    char *refresh_token, size_t refresh_capacity,
                                    char *account_id, size_t account_capacity,
                                    uint32_t *revision = nullptr, AiUsageLanguage *language = nullptr,
-                                   int64_t *refresh_issued_at_utc = nullptr);
+                                   int64_t *refresh_issued_at_utc = nullptr, bool *claude = nullptr);
 esp_err_t ai_usage_component_rotate(const char *id, uint32_t revision, const char *token,
                                     int64_t refresh_issued_at_utc);
 esp_err_t ai_usage_component_configure(const char *id, AiUsageLanguage language);

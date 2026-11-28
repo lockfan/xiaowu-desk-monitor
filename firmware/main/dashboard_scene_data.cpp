@@ -357,6 +357,7 @@ esp_err_t capture(const dashboard_layout::Snapshot &layout, Capture &out, bool i
             ? dashboard_status_renderer::Language::English : dashboard_status_renderer::Language::Chinese;
         dst.data.five_hour_used = src.data.five_hour_used;
         dst.data.seven_day_used = src.data.seven_day_used;
+        dst.claude = src.claude;
         dst.data.five_hour_reset_at = src.data.five_hour_reset_at;
         dst.data.seven_day_reset_at = src.data.seven_day_reset_at;
         dst.data.has_five_hour = src.data.has_five_hour;

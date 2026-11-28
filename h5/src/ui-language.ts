@@ -692,6 +692,7 @@ const COMPATIBILITY_PHRASES: Record<string, string> = {
   '支持最多 18 个倒计时实例的保存与数据回读；动态屏幕运行未接入': 'Saving and readback are supported for up to 18 countdown instances; dynamic screen rendering is not yet supported',
   '不支持打印机 LAN 配置保存；动态屏幕组件仍未接入': 'printer LAN configuration saving is not supported; dynamic screen widgets are not yet supported',
   '不支持 GDEY075T7 四灰静态快照上传；不支持底座动态组件运行': 'GDEY075T7 four-level grayscale snapshot upload and dock-side dynamic widgets are not supported',
+  '支持 GPT 与 Claude 授权、保存和设备用量回读': 'GPT and Claude support authorization, saving, and reading usage from the device',
   '支持 GPT 与 Claude 临时授权预览；Claude 暂不保存，动态屏幕运行未接入': 'GPT and temporary Claude authorization previews are supported. Claude account saving and dynamic screen rendering are not yet supported',
   '支持 GPT 账号预览、保存和用量回读；动态屏幕运行未接入': 'GPT account preview, saving, and usage readback are supported; dynamic screen rendering is not yet supported',
   '尚不支持 GPT 账号配置': 'GPT account configuration is not yet supported',

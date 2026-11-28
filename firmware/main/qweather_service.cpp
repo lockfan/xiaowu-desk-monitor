@@ -960,7 +960,7 @@ bool add_ai_snapshot(cJSON *array, const AiUsageView &view) {
     cJSON *item = cJSON_CreateObject();
     if (!item) return false;
     bool ok = cJSON_AddStringToObject(item, "id", view.id) &&
-        cJSON_AddStringToObject(item, "provider", "codex") &&
+        cJSON_AddStringToObject(item, "provider", view.claude ? "claude" : "codex") &&
         cJSON_AddNumberToObject(item, "language", static_cast<unsigned>(view.language)) &&
         cJSON_AddBoolToObject(item, "hasData", view.has_data) &&
         cJSON_AddBoolToObject(item, "stale", view.stale) &&
@@ -970,7 +970,8 @@ bool add_ai_snapshot(cJSON *array, const AiUsageView &view) {
         if (!valid) return cJSON_AddNullToObject(item, key) != nullptr;
         cJSON *window = cJSON_AddObjectToObject(item, key);
         return window && cJSON_AddNumberToObject(window, "used_percent", percent) &&
-            cJSON_AddNumberToObject(window, "reset_at", static_cast<double>(at));
+            (at > 0 ? cJSON_AddNumberToObject(window, "reset_at", static_cast<double>(at)) :
+                cJSON_AddNullToObject(window, "reset_at"));
     };
     if (ok) ok = add_window("five_hour", view.data.has_five_hour, view.data.five_hour_used, view.data.five_hour_reset_at);
     if (ok) ok = add_window("seven_day", view.data.has_seven_day, view.data.seven_day_used, view.data.seven_day_reset_at);

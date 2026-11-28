@@ -1840,7 +1840,7 @@ function render(){
    if(stagedToken)stagedToken.value='';
    stopGmailOAuth();
   }
-  pendingRouteNotice=w.kind==='ai_usage'?'GPT 账号已保存到设备；用量从设备快照回读。':w.kind==='agenda_today'?nextAgendaSourceMode==='todoist'?'今日待办保存请求已提交；ESP 将读取 Todoist 当天快照。':nextAgendaSourceMode==='dida365'?'今日待办保存请求已提交；ESP 将读取滴答清单当天快照。':'今日待办设置已保存；手动事项保存在设备。':w.kind==='gmail_unread'?gmailSyncNotice||'Gmail 组件已保存；Node 将按需换取访问令牌并代读未读数。':`${preset?.title??w.title}配置与布局已保存。`;
+  pendingRouteNotice=w.kind==='ai_usage'?(w.aiProvider==='claude'?(currentGlobalLanguage()==='en'?'Claude is saved on the device. Usage is read from its snapshot.':'Claude 授权已保存到设备。用量从设备快照回读。'):'GPT 账号已保存到设备；用量从设备快照回读。'):w.kind==='agenda_today'?nextAgendaSourceMode==='todoist'?'今日待办保存请求已提交；ESP 将读取 Todoist 当天快照。':nextAgendaSourceMode==='dida365'?'今日待办保存请求已提交；ESP 将读取滴答清单当天快照。':'今日待办设置已保存；手动事项保存在设备。':w.kind==='gmail_unread'?gmailSyncNotice||'Gmail 组件已保存；Node 将按需换取访问令牌并代读未读数。':`${preset?.title??w.title}配置与布局已保存。`;
   active=candidate.id;draftWidget=null;draftFromCatalog=false;editingWidgetId=null;pendingAddCell=null;draftPlacementNotice='';go('dashboard');
  };
  $('cancel-component').onclick=()=>{const returnToCatalog=draftFromCatalog;draftWidget=null;draftFromCatalog=false;draftPlacementNotice='';if(returnToCatalog)go('catalog');else{editingWidgetId=null;go('dashboard');}};

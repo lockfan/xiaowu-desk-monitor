@@ -13,9 +13,12 @@ test('firmware advertises authenticated owner and preserved image formats', () =
   const network = readFileSync(new URL('../firmware/main/network_manager.cpp', import.meta.url), 'utf8');
   const definition = network.match(/capabilities\[\] = \{([^}]+)\}/)[1];
   const cap = Array.from(definition.matchAll(/"([^"]+)"/g), match => match[1]);
-  const endpoints = new Set(['owner', 'device-state', 'img-library', 'img-control', 'img-data', 'dashboard-layout']);
+  const endpoints = new Set(['owner', 'device-state', 'weather-auth', 'img-library', 'img-control', 'img-data', 'dashboard-layout']);
   const result = provisioningCompatibility({prov:{sec_ver:2},moshuiping:{ver:version,cap}}, endpoints);
   assert.equal(result.ownerRequired, true);
+  assert.equal(result.componentSnapshotReadback, true);
+  assert.ok(result.firmwareCapabilities.includes('ai-v3'));
+  assert.match(dashboardFirmwareCompatibility(version, cap, 'ai_usage').message, /Claude 授权、保存/);
   assert.equal(dashboardFirmwareCompatibility(version, cap, 'weather').dynamic, true);
   assert.ok(cap.includes('gdey-gray4'));
   assert.ok(!cap.some(value => /^(auth|inst|glyph)-/.test(value)));
